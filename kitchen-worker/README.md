@@ -39,6 +39,10 @@ After changing anything in `/kitchen`, write a new value into `kitchen/version.t
 
 `POST /recipe` takes a photo of a recipe card or page, or pasted text, and returns it in the app's recipe format without changing how it is cooked. It shares the daily allowance with `/ideas`. A dinner that is not made in a slow cooker is turned down with a reason. Added sugar is kept but flagged in `note`.
 
+## Wonder Oven and links
+
+`/ideas` and `/recipe` take `cooker: "oven"` for the Wonder Oven shelf; oven recipes come back with `cooker`, `mode`, `temp`, `mins`, `steam` and `gear`. `/recipe` also takes `url`: the page is fetched once, its schema.org Recipe data is read (a Pinterest pin is followed to the site it came from), and nothing is stored. Stovetop-only dinners are still turned down with a reason.
+
 ## Prices
 
 See `PRICES.md` for the weekly Walmart price check and `tools/set-prices.mjs`.

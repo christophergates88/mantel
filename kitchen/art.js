@@ -80,8 +80,9 @@ function bit(kind, color, x, y, a, s, r) {
 
 const cache = {};
 export const LOOKS = Object.keys(ART);
-export function dish(id, name = '', look = '') {
+export function dish(id, name = '', look = '', pan = false) {
   if (cache[id]) return cache[id];
+  if (pan) return (cache[id] = tray(id, name, look));
   const art = ART[id] || ART[look] || { base: '#8a5a34', bits: [['chunk', '#74432a', 6, 10], ['leaf', '#55793f', 5]] };
   const rand = rng(id);
   const cx = 100, cy = 76, R = 47;
@@ -116,4 +117,40 @@ export function dish(id, name = '', look = '') {
 <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#${uid}g)"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
 </svg>`;
   return (cache[id] = svg);
+}
+
+// Wonder Oven dishes sit in a dark enamel bake pan on the walnut table, instead of the stoneware bowl.
+function tray(id, name, look) {
+  const art = ART[id] || ART[look] || { base: '#8a5a34', bits: [['chunk', '#74432a', 6, 10], ['leaf', '#55793f', 5]] };
+  const rand = rng(id);
+  const x0 = 38, y0 = 34, w = 124, h = 84;
+  let grain = '';
+  for (let i = 0; i < 9; i++) {
+    const y = 8 + i * 17 + rand() * 6;
+    grain += `<path d="M0 ${f(y)}Q${f(50 + rand() * 30)} ${f(y - 4 + rand() * 8)} 100 ${f(y + rand() * 3)}T200 ${f(y - 2 + rand() * 5)}" stroke="#3b2516" stroke-width="${f(.6 + rand())}" fill="none" opacity=".45"/>`;
+  }
+  let food = '';
+  for (const [kind, color, count, size] of art.bits) {
+    for (let i = 0; i < count; i++) {
+      const fan = kind === 'slice';
+      const x = fan ? x0 + 30 + i * 16 : x0 + 8 + rand() * (w - 16);
+      const y = fan ? y0 + h / 2 - 6 + (i % 2) * 4 : y0 + 8 + rand() * (h - 16);
+      const s = size || (kind === 'leaf' ? 5.5 : kind === 'dot' ? 1.7 : 9);
+      food += bit(kind, color, x, y, fan ? -18 + i * 6 : rand() * 360, s * (kind === 'dot' ? 1 : .85 + rand() * .3), rand());
+    }
+  }
+  const uid = 't' + id.replace(/[^a-z]/g, '');
+  const roast = art.base === '#efe9dd' || art.base === '#efe6cf' || art.base === '#f0ead9' ? '#d9c7a5' : art.base;
+  return `<svg class="dish" viewBox="0 0 200 152" role="img" aria-label="${name ? 'Drawing of ' + name.replace(/"/g, '') : 'Drawing of the dish'}" preserveAspectRatio="xMidYMid slice">
+<defs><clipPath id="${uid}c"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="7"/></clipPath><linearGradient id="${uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<rect width="200" height="152" fill="#5b3a23"/><rect width="200" height="152" fill="#6f4a2d" opacity=".55"/>${grain}
+<path d="M150 -6L212 22L198 70L146 44Z" fill="#e9e2d3"/><path d="M156 6L204 28M152 20L200 44" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="${x0 - 9}" y="${y0 - 5}" width="${w + 18}" height="${h + 18}" rx="12" fill="#1c120a" opacity=".38"/>
+<rect x="${x0 - 12}" y="${y0 - 12}" width="${w + 24}" height="${h + 24}" rx="12" fill="#2f3a3e"/>
+<rect x="${x0 - 12}" y="${y0 - 12}" width="${w + 24}" height="${h + 24}" rx="12" fill="none" stroke="#56666b" stroke-width="1.5"/>
+<rect x="${x0 - 4}" y="${y0 - 4}" width="${w + 8}" height="${h + 8}" rx="9" fill="#232c2f"/>
+<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="7" fill="${roast}"/>
+<g clip-path="url(#${uid}c)">${food}</g>
+<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="7" fill="url(#${uid}s)"/>
+</svg>`;
 }

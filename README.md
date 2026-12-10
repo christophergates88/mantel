@@ -19,6 +19,7 @@ The fonts are SF Pro Rounded on Apple devices and a self-hosted copy of Nunito e
 A separate, unlisted page: a slow cooker kitchen app for one household (recipes, what's in the house, a shopping
 list priced for Walmart and Ingles). It keeps its data on the phone that opens it and shares it between the family's
 phones through the small server in `/kitchen-worker` (photo reading, recipe writing, alerts); see the README there.
+It has a second shelf for the family's Wonder Oven countertop oven (the Oven tab: one-pan dinners and food for Cason, with the three dial settings on each recipe), and the family can add their own recipes from a photo, typed notes or a link, straight onto rotation, and edit them later.
 It works with no signal once it has been opened: `kitchen/sw.js` keeps a copy on the phone, and changes made offline
 are combined with the other phone's when the signal is back. Walmart prices are re-read weekly as described in
 `kitchen-worker/PRICES.md`.
