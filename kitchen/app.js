@@ -27,10 +27,17 @@ const KID = 'Cason';
 // while dinner cooks. Entrances play once (the class comes off again), so the minute-by-minute redraw stays still.
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let enterTimer;
+let lastTab = 'home';
+const TAB_ORDER = ['home', 'recipes', 'oven', 'kitchen', 'list'];
+// Panels further down rise in as they scroll into view.
+const seen = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); countUp(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
 function enter() {
   const v = document.querySelector('#view'); if (!v || calm()) return;
-  v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter');
+  const dir = TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(lastTab); lastTab = tab;
+  v.classList.remove('enter', 'from-r', 'from-l'); void v.offsetWidth; v.classList.add('enter'); if (dir) v.classList.add(dir > 0 ? 'from-r' : 'from-l');
   countUp(v);
+  if (seen) v.querySelectorAll(':scope > section, :scope > .stats, :scope > .shelf, :scope > .days, :scope > .snap, :scope > .verdict, :scope > table').forEach(el => {
+    if (el.getBoundingClientRect().top > innerHeight * 0.9) { el.classList.add('rv'); seen.observe(el); } });
   clearTimeout(enterTimer); enterTimer = setTimeout(() => v.classList.remove('enter'), 1300);
 }
 // Numbers marked data-count run up from zero to their value.
@@ -494,10 +501,10 @@ function gauge(frac, big, small, inner, tone = '', until = 0) {
   const C = 2 * Math.PI * 54, on = Math.max(0.001, Math.min(1, frac)) * C;
   const ticks = Array.from({ length: 60 }, (_, n) => { const a = n / 60 * 2 * Math.PI - Math.PI / 2, r1 = n % 5 ? 63 : 61;
     return `<path d="M${(70 + Math.cos(a) * r1).toFixed(1)} ${(70 + Math.sin(a) * r1).toFixed(1)}L${(70 + Math.cos(a) * 66).toFixed(1)} ${(70 + Math.sin(a) * 66).toFixed(1)}"/>`; }).join('');
-  return `<div class="gauge ${tone}"><div class="gdish">${inner}${until ? '<i class="radar"></i>' : ''}</div>
+  return `<div class="gauge ${tone}"><div class="gdish">${inner}${until ? '<i class="radar"></i>' : ''}</div>${tone === 'cooking' ? '<div class="embers" aria-hidden="true">' + '<i></i>'.repeat(10) + '</div>' : ''}
     <svg viewBox="0 0 140 140" aria-hidden="true"><g class="gticks">${ticks}</g>
       <circle cx="70" cy="70" r="54" class="gtrack"/><circle cx="70" cy="70" r="54" class="garc" stroke-dasharray="${on.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 70 70)"/>
-      <circle class="gdot" r="4" cx="${(70 + Math.cos(frac * 2 * Math.PI - Math.PI / 2) * 54).toFixed(1)}" cy="${(70 + Math.sin(frac * 2 * Math.PI - Math.PI / 2) * 54).toFixed(1)}"/></svg>
+      ${until ? '<circle r="2.2" class="orbit"><animateMotion dur="5s" repeatCount="indefinite" path="M70 16a54 54 0 1 1 -0.01 0"/></circle>' : ''}<circle class="gdot" r="4" cx="${(70 + Math.cos(frac * 2 * Math.PI - Math.PI / 2) * 54).toFixed(1)}" cy="${(70 + Math.sin(frac * 2 * Math.PI - Math.PI / 2) * 54).toFixed(1)}"/></svg>
     <div class="gread"><b ${until ? `data-until="${until}"` : ''}>${until ? hms(until - Date.now()) : big}</b><small>${small}</small></div></div>`;
 }
 // Today from 6 AM to 9 PM: when it goes on, when dinner is, and where now is.
@@ -520,7 +527,7 @@ function weekBars() {
     const v = state.plan[d.key], r = recipe(v), sp = SPECIAL[v];
     const h = r ? Math.max(8, Math.min(48, r.protein)) : sp ? 10 : 0, miss = r ? missingOn(r, d.key).length : 0;
     return `<button role="listitem" class="wkd${d.i === 0 ? ' now' : ''}${justSet.has(d.key) ? ' just' : ''}" ${r ? `data-open="${r.id}"` : `data-pick="${d.key}"`} aria-label="${dayName(d)}: ${r ? esc(r.name) : sp || 'open'}">
-      <svg viewBox="0 0 20 52" preserveAspectRatio="none" aria-hidden="true"><rect x="3" y="2" width="14" height="48" rx="3" class="wk-slot"/>${h ? `<rect class="wbar ${r ? (r.oven ? 'oven' : 'pot') : 'off'}" x="3" y="${50 - h}" width="14" height="${h}" rx="3"/>` : '<path d="M7 26h6M10 23v6" class="wk-plus"/>'}</svg>
+      <svg viewBox="0 0 20 52" preserveAspectRatio="none" aria-hidden="true"><rect x="3" y="2" width="14" height="48" rx="3" class="wk-slot"/>${h ? `<rect class="wbar ${r ? (r.oven ? 'oven' : 'pot') : 'off'}" x="3" y="${50 - h}" width="14" height="${h}" rx="3"/>${r ? `<rect class="wsheen" x="3" width="14" height="3" y="50"><animate attributeName="y" values="50;${50 - h};${50 - h}" keyTimes="0;.7;1" dur="${2.2 + d.i * 0.15}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.6;0" keyTimes="0;.5;1" dur="${2.2 + d.i * 0.15}s" repeatCount="indefinite"/></rect>` : ''}` : '<path d="M7 26h6M10 23v6" class="wk-plus"/>'}</svg>
       <b>${d.i === 0 ? 'Tdy' : wd(d, 'short')}</b><small>${r ? r.protein + 'g' : sp ? (v === '@out' ? 'out' : 'left') : '—'}</small>${miss ? `<i>${miss}</i>` : ''}</button>`; }).join('')}</div>
   <p class="wk-key"><span class="k pot"></span>Slow cooker <span class="k oven"></span>Wonder Oven</p>`;
 }
@@ -1890,6 +1897,16 @@ document.addEventListener('submit', e => {
   save(); render(); $('#extra').focus();
 });
 
+// A ripple where a finger lands on a button, chip, pill or card.
+document.addEventListener('pointerdown', e => {
+  if (calm()) return;
+  const t = e.target.closest('.btn, .chip, .pill, .card, .st, .wkd, .owncard, .also-picks button, .seg button, .tabs button');
+  if (!t) return;
+  const r = t.getBoundingClientRect(), dot = document.createElement('span');
+  dot.className = 'ripple'; dot.style.setProperty('--x', `${e.clientX - r.left}px`); dot.style.setProperty('--y', `${e.clientY - r.top}px`);
+  if (getComputedStyle(t).position === 'static') t.classList.add('rp');
+  t.appendChild(dot); setTimeout(() => dot.remove(), 650);
+}, { passive: true });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) return;

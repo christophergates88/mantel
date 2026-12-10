@@ -726,3 +726,52 @@ tr.gone, li.gone { animation: gone .42s ease-in forwards; }
 .ovenhero { box-shadow: inset 0 3px 0 var(--ovenc), 0 18px 30px -18px rgba(30,20,10,.6); }
 .ovenhero .kicker { color: var(--ovenc); }
 .btn.brass.autopilot { background: var(--plan); color: #0B1B2E; }
+
+/* ---------------------------------------------------------------- even more motion */
+/* Screens slide in from the side of the tab you tapped. */
+.enter.from-r { animation: fromR .45s cubic-bezier(.2,.8,.2,1); } .enter.from-l { animation: fromL .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes fromR { from { transform: translateX(36px); opacity: .3; } } @keyframes fromL { from { transform: translateX(-36px); opacity: .3; } }
+/* Panels further down rise in as they come into view. */
+.rv { opacity: 0; transform: translateY(34px) scale(.98); }
+.rv.in { opacity: 1; transform: none; transition: opacity .7s ease-out, transform .8s cubic-bezier(.2,.8,.2,1); }
+.rv.in .wbar { transform-box: fill-box; transform-origin: bottom; animation: growy .9s cubic-bezier(.2,.8,.2,1) both; }
+.rv.in .pk-bar, .rv.in .st-arc { animation: growx 1s cubic-bezier(.2,.8,.2,1) both; transform-box: fill-box; transform-origin: left; }
+.rv.in .ps-arc { animation: sweep3 1.4s .2s cubic-bezier(.2,.8,.2,1) both; }
+.rv.in .h-line { stroke-dasharray: 100; animation: draw-line 1.6s .2s ease-out both; }
+/* Embers off the dish while it cooks */
+.embers { position: absolute; inset: 10% 20% 30%; pointer-events: none; }
+.embers i { position: absolute; bottom: 30%; width: 4px; height: 4px; border-radius: 50%; background: #FFB25C; box-shadow: 0 0 6px #FF8A3D; opacity: 0; animation: ember 3.4s ease-out infinite; }
+.embers i:nth-child(1) { left: 20%; animation-delay: 0s; } .embers i:nth-child(2) { left: 35%; animation-delay: .4s; } .embers i:nth-child(3) { left: 50%; animation-delay: .9s; }
+.embers i:nth-child(4) { left: 62%; animation-delay: 1.3s; } .embers i:nth-child(5) { left: 75%; animation-delay: 1.8s; } .embers i:nth-child(6) { left: 28%; animation-delay: 2.2s; }
+.embers i:nth-child(7) { left: 44%; animation-delay: 2.6s; } .embers i:nth-child(8) { left: 58%; animation-delay: 3s; } .embers i:nth-child(9) { left: 68%; animation-delay: .7s; } .embers i:nth-child(10) { left: 40%; animation-delay: 1.6s; }
+@keyframes ember { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(12px, -110px) scale(.3); } }
+.embers i:nth-child(even) { animation-name: ember2; }
+@keyframes ember2 { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-14px, -120px) scale(.3); } }
+.orbit { fill: #FFF3DA; filter: drop-shadow(0 0 4px #FFD58A); }
+/* The dish turns slowly inside the ring */
+.gdish > .dish { animation: turn 60s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.hq.live .gdish > .dish { animation: turn 40s linear infinite; }
+/* Liquid sheen climbing the week bars */
+.wsheen { fill: #fff; opacity: 0; }
+/* The next step glows */
+.hq .btn.brass, .picks .btn.brass, .btn.brass.autopilot { animation: glowbtn 2.6s ease-in-out infinite; }
+@keyframes glowbtn { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } 50% { box-shadow: 0 0 22px 2px var(--g, rgba(255,138,61,.55)); } }
+.picks .btn.brass { --g: rgba(183,148,255,.55); } .btn.brass.autopilot { --g: rgba(91,168,255,.55); }
+/* Ripples */
+.rp { position: relative; overflow: hidden; }
+.btn, .chip, .pill, .card, .st, .wkd, .owncard, .also-picks button, .seg button, .tabs button { position: relative; overflow: hidden; }
+.ripple { position: absolute; left: var(--x); top: var(--y); width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: currentColor; opacity: .35; pointer-events: none; animation: ripple .65s ease-out forwards; }
+@keyframes ripple { to { transform: scale(28); opacity: 0; } }
+/* Recipe cards lift as they arrive and their match bars shimmer */
+.enter .cards > li { animation-name: upscale; }
+@keyframes upscale { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+.m-bar { animation: barglow 3s ease-in-out infinite; }
+@keyframes barglow { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
+/* Kitchen pills pop when ticked */
+.pill[aria-pressed="true"] { transition: background-color .25s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+.pill:active { transform: scale(.9); }
+@media (prefers-reduced-motion: reduce) {
+  .enter.from-r, .enter.from-l, .embers i, .gdish > .dish, .hq.live .gdish > .dish, .hq .btn.brass, .picks .btn.brass, .btn.brass.autopilot, .ripple, .m-bar { animation: none; }
+  .rv { opacity: 1; transform: none; } .wsheen, .orbit { display: none; }
+}
