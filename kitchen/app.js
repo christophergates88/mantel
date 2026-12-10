@@ -3,7 +3,7 @@
 const V = new URL(import.meta.url).search;
 const { CATALOG, RECIPES, SECTIONS, PRICED, PRICED_ON, WM, SIZE } = await import('./data.js' + V);
 const { READER_URL } = await import('./config.js' + V);
-const { dish, LOOKS } = await import('./art.js' + V);
+const { dish, dish3d, LOOKS } = await import('./art.js' + V);
 
 const KEY = 'simmer.v2';
 const API = READER_URL.replace(/\/$/, '');
@@ -21,6 +21,7 @@ const ovenSet = r => `${r.mode}, ${r.temp}°F, ${r.mins} minutes${r.steam ? ', w
 const pic = r => state.photos?.[r.id] && API && !r.idea
   ? `<img class="dish" src="${API}/photo/${state.house}/${r.id}?v=${state.photos[r.id]}" alt="Photo of ${esc(r.name)}" loading="lazy">`
   : dish(r.id, r.name, r.look, !!r.oven);
+const pic3 = r => state.photos?.[r.id] && API && !r.idea ? pic(r) : dish3d(r.id, r.name, r.look, !!r.oven);
 const KID = 'Cason';
 // ---------------------------------------------------------------- motion
 // Movement that says what just happened: a new screen slides in, nights that were just planned glow, steam rises
@@ -998,10 +999,16 @@ function closeSheet() {
 }
 const closer = `<div class="closebar"><button class="close" data-close aria-label="Close">Close</button></div>`;
 
+// Each ingredient as a small spinning cube, colored by the aisle it comes from, with its initial on every face.
+const AISLE = { 'Meat': 'meat', 'Produce': 'prod', 'Cans and jars': 'can', 'Dairy and frozen': 'dairy', 'Grains': 'grain', 'Staples': 'stap' };
+function cube(iid, n) {
+  const c = CATALOG[iid], ch = esc(c[0].replace(/^(Dry|Frozen|Plain|Shredded|Ground|Dried|Baby|Whole|Mild|Yellow|Grated)\s+/i, '').charAt(0).toUpperCase());
+  return `<span class="cube3 a-${AISLE[c[1]] || 'stap'} d${n % 6}" aria-hidden="true"><span class="cube3-in">${['f', 'b', 'r', 'l', 't', 'u'].map(k => `<i class="${k}">${ch}</i>`).join('')}</span></span>`;
+}
 function ingList(r) {
   return `<h3>What goes in</h3>
-  <ul class="ings">${r.ings.map(([iid, amt]) => `<li class="${state.have[iid] ? 'got' : 'need'}">
-    <span>${esc(CATALOG[iid][0])}<small>${esc(amt)}</small></span>
+  <ul class="ings">${r.ings.map(([iid, amt], n) => `<li class="${state.have[iid] ? 'got' : 'need'}">
+    ${cube(iid, n)}<span>${esc(CATALOG[iid][0])}<small>${esc(amt)}</small></span>
     <button class="flip" data-ing="${iid}" data-rid="${r.id}" aria-label="${esc(CATALOG[iid][0])}: ${state.have[iid] ? 'have it. Tap if you do not' : 'need it. Tap if you have it'}">${state.have[iid] ? 'have' : 'need'}</button></li>`).join('')}</ul>
   <p class="safe">Tap have or need to correct it.</p>
   ${r.ings.some(([iid, amt]) => (iid === 'onion' && /dice|slice/.test(amt)) || (iid === 'garlic' && /mince/.test(amt))) ? '<p class="safe">Faster: ready-diced onion from the produce case and jarred minced garlic both work here. Half a teaspoon of jarred garlic is one clove.</p>' : ''}
@@ -1060,7 +1067,7 @@ const dropper = r => r.mine ? `<div class="foot mine"><button class="link" data-
 function prepSheet(r) {
   const on = state.prep.includes(r.id), made = state.stash[r.id];
   openSheet(`${closer}
-  <div class="art">${pic(r)}</div>
+  <div class="art">${pic3(r)}</div>
   <h2 id="sheetTitle">${esc(r.name)}</h2>
   <p class="facts">${esc(r.method)}. Makes ${esc(r.makes)}.${r.prep ? ` About ${r.prep} minutes hands-on.` : ''}${madeText(r.id) ? ' ' + madeText(r.id) + '.' : ''}</p>
   ${r.oven && r.mode && r.temp && r.mins ? dials(r) : ''}
@@ -1093,7 +1100,7 @@ function recipeSheet(id) {
   if (!r) return closeSheet();
   if (r.kind) return prepSheet(r);
   openSheet(`${closer}
-  <div class="art">${pic(r)}</div>
+  <div class="art">${pic3(r)}</div>
   <h2 id="sheetTitle">${esc(r.name)}</h2>
   <p class="facts">${r.prep ? `${r.prep} minutes of prep. ` : ''}${r.oven ? `Wonder Oven, ${r.mins} minutes${r.gear ? `, in the ${esc(r.gear)}` : ''}` : `${r.hours} hours on low`}. Serves ${r.serves}. About ${r.protein} g protein a serving.${madeText(r.id) ? ' ' + madeText(r.id) + '.' : ''}</p>
   ${r.idea ? '' : sheetStats(r)}

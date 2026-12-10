@@ -154,3 +154,54 @@ function tray(id, name, look) {
 <rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="7" fill="url(#${uid}s)"/>
 </svg>`;
 }
+
+// ---------------------------------------------------------------- 3D dishes
+// The same dish built as stacked layers in real 3D space: the table stays flat, the bowl (or bake pan) is tilted back
+// and turns slowly, its wall is a stack of rings, and the food sits in raised layers so pieces lift off the plate.
+const cache3 = {};
+export function dish3d(id, name = '', look = '', pan = false) {
+  if (cache3[id]) return cache3[id];
+  const art = ART[id] || ART[look] || { base: '#8a5a34', bits: [['chunk', '#74432a', 6, 10], ['leaf', '#55793f', 5]] };
+  const rand = rng(id + '3d');
+  const cx = 100, cy = 76, R = pan ? 0 : 47;
+  const x0 = 46, y0 = 30, w = 108, h = 92; // the pan's food area
+  const layers = [[], [], []];
+  for (const [kind, color, count, size] of art.bits) {
+    const top = ['leaf', 'wedge', 'dollop', 'melt'].includes(kind);
+    for (let i = 0; i < count; i++) {
+      const fan = kind === 'slice';
+      let x, y;
+      if (pan) { x = fan ? x0 + 18 + i * 15 : x0 + 8 + rand() * (w - 16); y = fan ? y0 + h / 2 - 6 + (i % 2) * 4 : y0 + 8 + rand() * (h - 16); }
+      else { const big = kind === 'dollop' || kind === 'wedge', rad = fan ? 0 : Math.sqrt(rand()) * (big ? R * .45 : R - 9), ang = rand() * Math.PI * 2;
+        x = fan ? cx - 26 + i * 13 : cx + Math.cos(ang) * rad; y = fan ? cy - 8 + (i % 2) * 3 : cy + Math.sin(ang) * rad; }
+      const s = size || (kind === 'leaf' ? 5.5 : kind === 'dot' ? 1.7 : 9);
+      layers[top ? 2 : i % 2].push(bit(kind, color, x, y, fan ? -18 + i * 6 : rand() * 360, s * (kind === 'dot' ? 1 : .85 + rand() * .3), rand()));
+    }
+  }
+  const uid = 'q' + id.replace(/[^a-z]/g, '');
+  const roast = art.base === '#efe9dd' || art.base === '#efe6cf' || art.base === '#f0ead9' ? '#d9c7a5' : art.base;
+  const clip = n => pan ? `<clipPath id="${uid}c${n}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="7"/></clipPath>` : `<clipPath id="${uid}c${n}"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath>`;
+  const svg = (cls, inner) => `<svg class="${cls}" viewBox="0 0 200 152" aria-hidden="true">${inner}</svg>`;
+  let grain = '';
+  for (let i = 0; i < 9; i++) { const y = 8 + i * 17 + rand() * 6; grain += `<path d="M0 ${f(y)}Q${f(50 + rand() * 30)} ${f(y - 4 + rand() * 8)} 100 ${f(y + rand() * 3)}T200 ${f(y - 2 + rand() * 5)}" stroke="#3b2516" stroke-width="${f(.6 + rand())}" fill="none" opacity=".45"/>`; }
+  const table = svg('d3-table" preserveAspectRatio="xMidYMid slice', `<rect width="200" height="152" fill="#5b3a23"/><rect width="200" height="152" fill="#6f4a2d" opacity=".55"/>${grain}<path d="M140 -6L212 26L198 88L134 56Z" fill="#e9e2d3"/>`);
+  // the wall: rings stacked upward
+  const wallRing = pan ? `<rect x="${x0 - 12}" y="${y0 - 12}" width="${w + 24}" height="${h + 24}" rx="12" fill="#26323a" stroke="#3d4d55" stroke-width="1.5"/>`
+    : `<circle cx="${cx}" cy="${cy}" r="61" fill="#d9d0bd" stroke="#c4baa5" stroke-width="1"/>`;
+  const walls = [1, 2, 3, 4, 5].map(k => svg(`d3-l d3-w w${k}`, wallRing)).join('');
+  const floor = pan ? `<rect x="${x0 - 12}" y="${y0 - 12}" width="${w + 24}" height="${h + 24}" rx="12" fill="#2f3a3e" stroke="#56666b" stroke-width="1.5"/><rect x="${x0 - 4}" y="${y0 - 4}" width="${w + 8}" height="${h + 8}" rx="9" fill="#232c2f"/><rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="7" fill="${roast}"/>`
+    : `<circle cx="${cx}" cy="${cy}" r="61" fill="#f4efe4"/><circle cx="${cx}" cy="${cy}" r="61" fill="none" stroke="#d9d0bd" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="52" fill="#e6dfd0"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="${art.base}"/>`;
+  const shadow = pan ? `<rect x="${x0 - 6}" y="${y0 - 2}" width="${w + 18}" height="${h + 22}" rx="14" fill="#000" opacity=".45"/>` : `<ellipse cx="${cx + 4}" cy="${cy + 8}" rx="66" ry="64" fill="#000" opacity=".45"/>`;
+  const html = `<div class="d3${pan ? ' pan' : ''}" role="img" aria-label="${name ? '3D drawing of ' + name.replace(/"/g, '') : '3D drawing of the dish'}">${table}
+  <div class="d3-stage"><div class="d3-spin">
+    ${svg('d3-l d3-shadow', `<defs><filter id="${uid}b"><feGaussianBlur stdDeviation="5"/></filter></defs><g filter="url(#${uid}b)">${shadow}</g>`)}
+    ${walls}
+    ${svg('d3-l d3-floor', floor)}
+    ${svg('d3-l d3-f1', `<defs>${clip(1)}</defs><g clip-path="url(#${uid}c1)">${layers[0].join('')}</g>`)}
+    ${svg('d3-l d3-f2', `<defs>${clip(2)}</defs><g clip-path="url(#${uid}c2)">${layers[1].join('')}</g>`)}
+    ${svg('d3-l d3-f3', `<defs>${clip(3)}</defs><g clip-path="url(#${uid}c3)">${layers[2].join('')}</g>`)}
+    ${svg('d3-l d3-gloss', pan ? '' : `<defs><radialGradient id="${uid}g" cx=".38" cy=".32"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#${uid}g)"/>`)}
+  </div></div>
+  <div class="d3-steam"><i></i><i></i><i></i></div></div>`;
+  return (cache3[id] = html);
+}
