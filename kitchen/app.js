@@ -472,18 +472,33 @@ function fit(r, hoursLeft = 99) {
   const score = Math.round(100 * (parts.stock * 0.3 + parts.rating * 0.25 + parts.kid * 0.15 + parts.fresh * 0.15 + parts.time * 0.15) + (state.rot[r.id] ? 4 : 0));
   return { parts, score: Math.min(99, score) };
 }
-const FIT_LABELS = [['stock', 'In stock'], ['rating', 'Rating'], ['kid', KID], ['fresh', 'Not had lately'], ['time', 'Fits the clock']];
+// Each reason as a row: what it is, a bar, and what it means in plain words.
+function reasons(r, f, hoursLeft = 99) {
+  const d = daysSince(r.id), n = state.rate[r.id];
+  const said = {
+    stock: haveCount(r) === r.ings.length ? 'Have it all' : `Have ${haveCount(r)} of ${r.ings.length}`,
+    rating: n ? '★'.repeat(n) : state.rot[r.id] ? 'On rotation' : 'Not rated',
+    kid: state.kid[r.id] === 'yes' ? 'Eats it' : state.kid[r.id] === 'no' ? 'Not really' : 'Not marked',
+    fresh: d >= 999 ? 'Never made' : d === 0 ? 'Today' : d === 1 ? 'Yesterday' : `${d} days ago`,
+    time: f.parts.time ? (hoursLeft < 99 ? 'Ready in time' : 'Any night') : 'Too late tonight',
+  };
+  return `<ul class="why">${FIT_LABELS.map(([k, l]) => `<li><span>${l}</span><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="pk-track"/><rect width="${Math.max(3, f.parts[k] * 100).toFixed(0)}" height="6" rx="3" class="pk-bar ${f.parts[k] >= 0.7 ? 'hi' : f.parts[k] >= 0.4 ? 'mid' : 'lo'}"/></svg><b>${said[k]}</b></li>`).join('')}</ul>`;
+}
+const FIT_LABELS = [['stock', 'Ingredients'], ['rating', 'Your stars'], ['kid', KID], ['fresh', 'Last had'], ['time', 'Timing']];
+const hms = ms => { const t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60; return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`; };
+// The live clocks tick every second without redrawing the screen.
+setInterval(() => { document.querySelectorAll('[data-until]').forEach(el => { el.textContent = hms(Number(el.dataset.until) - Date.now()); }); const c = document.querySelector('.hud-clock'); if (c) c.textContent = clock(new Date()); }, 1000);
 const hm = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; };
 // A ring that fills to `frac`, drawn round the dish. The arc sweeps in when the screen opens.
-function gauge(frac, big, small, inner, tone = '') {
+function gauge(frac, big, small, inner, tone = '', until = 0) {
   const C = 2 * Math.PI * 54, on = Math.max(0.001, Math.min(1, frac)) * C;
   const ticks = Array.from({ length: 60 }, (_, n) => { const a = n / 60 * 2 * Math.PI - Math.PI / 2, r1 = n % 5 ? 63 : 61;
     return `<path d="M${(70 + Math.cos(a) * r1).toFixed(1)} ${(70 + Math.sin(a) * r1).toFixed(1)}L${(70 + Math.cos(a) * 66).toFixed(1)} ${(70 + Math.sin(a) * 66).toFixed(1)}"/>`; }).join('');
-  return `<div class="gauge ${tone}"><div class="gdish">${inner}</div>
+  return `<div class="gauge ${tone}"><div class="gdish">${inner}${until ? '<i class="radar"></i>' : ''}</div>
     <svg viewBox="0 0 140 140" aria-hidden="true"><g class="gticks">${ticks}</g>
       <circle cx="70" cy="70" r="54" class="gtrack"/><circle cx="70" cy="70" r="54" class="garc" stroke-dasharray="${on.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 70 70)"/>
       <circle class="gdot" r="4" cx="${(70 + Math.cos(frac * 2 * Math.PI - Math.PI / 2) * 54).toFixed(1)}" cy="${(70 + Math.sin(frac * 2 * Math.PI - Math.PI / 2) * 54).toFixed(1)}"/></svg>
-    <div class="gread"><b>${big}</b><small>${small}</small></div></div>`;
+    <div class="gread"><b ${until ? `data-until="${until}"` : ''}>${until ? hms(until - Date.now()) : big}</b><small>${small}</small></div></div>`;
 }
 // Today from 6 AM to 9 PM: when it goes on, when dinner is, and where now is.
 function dayline(startAt, readyAt) {
@@ -507,7 +522,15 @@ function weekBars() {
     return `<button role="listitem" class="wkd${d.i === 0 ? ' now' : ''}${justSet.has(d.key) ? ' just' : ''}" ${r ? `data-open="${r.id}"` : `data-pick="${d.key}"`} aria-label="${dayName(d)}: ${r ? esc(r.name) : sp || 'open'}">
       <svg viewBox="0 0 20 52" preserveAspectRatio="none" aria-hidden="true"><rect x="3" y="2" width="14" height="48" rx="3" class="wk-slot"/>${h ? `<rect class="wbar ${r ? (r.oven ? 'oven' : 'pot') : 'off'}" x="3" y="${50 - h}" width="14" height="${h}" rx="3"/>` : '<path d="M7 26h6M10 23v6" class="wk-plus"/>'}</svg>
       <b>${d.i === 0 ? 'Tdy' : wd(d, 'short')}</b><small>${r ? r.protein + 'g' : sp ? (v === '@out' ? 'out' : 'left') : '—'}</small>${miss ? `<i>${miss}</i>` : ''}</button>`; }).join('')}</div>
-  <p class="wk-key"><span class="k pot"></span>Slow cooker <span class="k oven"></span>Wonder Oven <span class="k off"></span>Leftovers or out. Bar height is protein per serving.</p>`;
+  <p class="wk-key"><span class="k pot"></span>Slow cooker <span class="k oven"></span>Wonder Oven</p>`;
+}
+function history() {
+  const wk = Array(8).fill(0), now = new Date(today() + 'T12:00:00');
+  for (const l of state.log) { const ago = Math.floor((now - new Date(l.day + 'T12:00:00')) / (7 * 864e5)); if (ago >= 0 && ago < 8 && !recipe(l.id)?.kind) wk[7 - ago]++; }
+  const top = Math.max(7, ...wk), pts = wk.map((v, i) => [(i / 7 * 96 + 2).toFixed(1), (30 - v / top * 26).toFixed(1)]);
+  const line = pts.map(p => p.join(',')).join(' ');
+  return `<div class="hist"><p><b data-count="${wk[7]}">${wk[7]}</b> dinners cooked this week<small>${wk.reduce((a, b) => a + b, 0)} in the last 8 weeks</small></p>
+    ${wk.every(v => !v) ? '<p class="note">This chart fills in each time you tap Dinner is served.</p>' : `<svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M2 30H98" class="h-base"/><polygon points="2,30 ${line} 98,30" class="h-fill"/><polyline points="${line}" class="h-line" pathLength="100"/>${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 7 ? 1.8 : 1}" class="h-dot${i === 7 ? ' last' : ''}"/>`).join('')}</svg>`}</div>`;
 }
 function stats() {
   const planned = week().map(d => recipe(state.plan[d.key])).filter(r => r && !r.kind);
@@ -518,10 +541,10 @@ function stats() {
   const ring = f => `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="st-track"/><circle cx="18" cy="18" r="15" class="st-arc" stroke-dasharray="${(Math.max(0.01, f) * 94.25).toFixed(1)} 94.25" transform="rotate(-90 18 18)"/></svg>`;
   const pct = ings ? Math.round(got / ings * 100) : 0;
   return `<div class="stats">
-    <button class="st" data-tab="kitchen">${ring(pct / 100)}<b data-count="${pct}" data-suffix="%">${pct}%</b><small>Week stocked</small></button>
-    <button class="st" data-tab="list">${ring(Math.min(1, shop.items.length / 20))}<b data-count="${shop.items.length}">${shop.items.length}</b><small>To buy, ~${money(cost)}</small></button>
-    <button class="st" data-tab="recipes">${ring(prot / 50)}<b data-count="${prot}" data-suffix="g">${prot}g</b><small>Avg protein</small></button>
-    <button class="st" data-goto-rot>${ring(onRotation().length ? 1 - due / onRotation().length : 0)}<b data-count="${onRotation().length}">${onRotation().length}</b><small>${due ? `On rotation, ${due} due` : 'On rotation'}</small></button>
+    <button class="st" data-tab="kitchen">${ring(pct / 100)}<span><b data-count="${pct}" data-suffix="%">${pct}%</b><small>of this week's food is in the house</small></span></button>
+    <button class="st" data-tab="list">${ring(Math.min(1, shop.items.length / 20))}<span><b>${money(cost)}</b><small>${shop.items.length} ${shop.items.length === 1 ? 'thing' : 'things'} left to buy</small></span></button>
+    <button class="st" data-tab="recipes">${ring(prot / 50)}<span><b data-count="${prot}" data-suffix="g">${prot}g</b><small>protein a plate this week</small></span></button>
+    <button class="st" data-goto-rot>${ring(onRotation().length ? 1 - due / onRotation().length : 0)}<span><b data-count="${onRotation().length}">${onRotation().length}</b><small>meals on rotation</small></span></button>
   </div>`;
 }
 // The three best dinners for the next open night, with the reasons drawn as bars.
@@ -532,14 +555,15 @@ function picks() {
   const used = new Set(Object.values(state.plan));
   const ranked = allDinners().filter(r => !used.has(r.id)).map(r => ({ r, f: fit(r, left) })).sort((a, b) => b.f.score - a.f.score).slice(0, 3);
   const when = open.i === 0 ? 'tonight' : open.i === 1 ? 'tomorrow' : wd(open, 'long');
-  return `<section class="picks"><header><p class="kicker">Smart picks</p><h2>For ${when}</h2><small>Scored on what you have, your stars, ${KID}, how long since you had it, and the clock.</small></header>
-  ${ranked.map(({ r, f }, n) => `<article class="pick">
-    <button class="pk-main" data-open="${r.id}"><span class="thumb">${pic(r)}</span><span class="pk-name">${esc(r.name)}<small>${r.oven ? `Wonder Oven, ${r.mins} min` : `${r.hours} hrs on low`} · ${money(costOf(r))}/serving</small></span>
-      <span class="pk-score"><b data-count="${f.score}">${f.score}</b><small>match</small></span></button>
-    <svg class="pk-bars" viewBox="0 0 100 ${FIT_LABELS.length * 9}" preserveAspectRatio="none" aria-hidden="true">${FIT_LABELS.map(([k], i) => `<rect x="0" y="${i * 9 + 2}" width="100" height="4" rx="2" class="pk-track"/><rect x="0" y="${i * 9 + 2}" width="${Math.max(2, f.parts[k] * 100).toFixed(0)}" height="4" rx="2" class="pk-bar b${i}"/>`).join('')}</svg>
-    <p class="pk-keys">${FIT_LABELS.map(([k, l], i) => `<span class="b${i}">${l}</span>`).join('')}</p>
-    <button class="btn ${n === 0 ? 'brass' : 'line'} small" data-plan="${open.key}" data-id="${r.id}">Plan it for ${when}</button>
-  </article>`).join('')}</section>`;
+  const [top, ...rest] = ranked;
+  if (!top) return '';
+  return `<section class="picks"><header><p class="kicker">Best pick for ${when}</p></header>
+    <button class="pk-main" data-open="${top.r.id}"><span class="thumb">${pic(top.r)}</span><span class="pk-name">${esc(top.r.name)}<small>${top.r.oven ? `Wonder Oven, ${top.r.mins} min` : `Slow cooker, ${top.r.hours} hrs`} · ${money(costOf(top.r))} a serving</small></span>
+      <span class="pk-score"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" class="ps-track"/><circle cx="30" cy="30" r="26" class="ps-arc" stroke-dasharray="${(top.f.score / 99 * 163.4).toFixed(1)} 163.4" transform="rotate(-90 30 30)"/></svg><b data-count="${top.f.score}">${top.f.score}</b><small>out of 99</small></span></button>
+    ${reasons(top.r, top.f, left)}
+    <button class="btn brass wide" data-plan="${open.key}" data-id="${top.r.id}">Plan it for ${when}</button>
+    ${rest.length ? `<p class="also-h">Also good</p><ul class="also-picks">${rest.map(({ r, f }) => `<li><button data-open="${r.id}"><span class="thumb">${pic(r)}</span><span>${esc(r.name)}</span><b>${f.score}</b></button></li>`).join('')}</ul>` : ''}
+  </section>`;
 }
 
 function homeView() {
@@ -601,11 +625,11 @@ function homeView() {
   const art = special || tooLate ? BOX : pic(ate || r) + (cook ? VAPOR : '');
   if (cook) {
     startAt = cook.start; readyAt = cook.start + r.hours * 36e5;
-    g = gauge((Date.now() - startAt) / (readyAt - startAt), Date.now() >= readyAt ? 'Ready' : hm(readyAt - Date.now()), Date.now() >= readyAt ? 'dinner is done' : 'left to cook', art, 'cooking');
+    g = gauge((Date.now() - startAt) / (readyAt - startAt), 'Ready', Date.now() >= readyAt ? 'dinner is done' : 'left to cook', art, 'cooking', Date.now() < readyAt ? readyAt : 0);
   } else if (planned && !missed) {
     startAt = dinnerAt() - planned.hours * 36e5; readyAt = dinnerAt().getTime();
     const morning = new Date(); morning.setHours(6, 0, 0, 0);
-    g = Date.now() < startAt ? gauge((Date.now() - morning) / Math.max(1, startAt - morning), hm(startAt - Date.now()), `till it goes ${r.oven ? 'in' : 'on'}`, art, 'waiting')
+    g = Date.now() < startAt ? gauge((Date.now() - morning) / Math.max(1, startAt - morning), '', `till it goes ${r.oven ? 'in' : 'on'}`, art, 'waiting', startAt)
       : gauge(1, 'Now', `${r.oven ? 'oven' : 'pot'} on`, art, 'late');
   } else g = gauge(special || ate ? 1 : 0, clock(dinnerAt()).replace(' PM', '').replace(' AM', ''), 'dinner time', art, 'idle');
   const nextPlanned = all.slice(7).filter(d => state.plan[d.key]).length;
@@ -614,6 +638,8 @@ function homeView() {
   const recent = [...state.acts].reverse().slice(0, 5);
   return `
   <section class="hq${cook ? ' live' + (r.oven ? ' oven' : '') : ''}">
+    <div class="hud"><span class="hud-dot"></span>${cook ? 'COOKING' : planned ? 'STANDING BY' : 'KITCHEN'} <span class="hud-sep">/</span> <span class="hud-clock">${clock(new Date())}</span><span class="hud-r">DINNER ${clock(dinnerAt())}</span></div>
+    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
     <div class="hq-top">${g}<div class="panel">${body}</div></div>
     ${dayline(startAt, readyAt)}
   </section>
@@ -624,6 +650,7 @@ function homeView() {
 
   <section class="board"><header><p class="kicker">This week</p><h2>${week().filter(d => state.plan[d.key]).length} of 7 nights planned</h2></header>
   ${weekBars()}
+  ${history()}
   ${all.slice(0, 7).some(d => !state.plan[d.key]) ? `<button class="btn brass wide autopilot" data-autoplan="this"><span class="ap-icon" aria-hidden="true"></span>Autopilot the open nights</button>` : ''}
   <details class="rows"><summary>Night by night</summary><ul class="days">${all.slice(0, 7).map(dayRow).join('')}</ul></details>
   </section>
@@ -753,7 +780,7 @@ function recipeRow(r, attr, rank) {
       ${tags.length ? `<span class="tags">${tags.map(t => `<i>${t}</i>`).join('')}</span>` : ''}
       <span class="meta">${r.kind ? `${esc(r.method)}. Makes ${esc(r.makes)}` : r.oven ? `${r.prep ? r.prep + ' min prep, ' : ''}${esc(r.mode)} ${r.temp}°F for ${r.mins} min, ${r.protein} g protein` : `${r.prep ? r.prep + ' min prep, ' : ''}${r.hours} hrs on low, ${r.protein} g protein`}</span>
       <span class="have ${m ? '' : 'ok'}">${m ? `You have ${haveCount(r)} of ${r.ings.length}` : 'You have everything'}${r.kind ? '' : ` · ${money(costOf(r))}/serving`}</span>
-      ${r.kind || r.idea ? '' : (f => `<span class="meter"><svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="4" rx="2" class="m-track"/><rect width="${f.score}" height="4" rx="2" class="m-bar"/></svg><small>${f.score} match</small></span>`)(fit(r))}</span>
+      ${r.kind || r.idea ? '' : (f => `<span class="meter"><svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="4" rx="2" class="m-track"/><rect width="${f.score}" height="4" rx="2" class="m-bar"/></svg><small>${f.score}/99</small></span>`)(fit(r))}</span>
   </button></li>`;
 }
 
@@ -1050,8 +1077,7 @@ function sheetStats(r) {
     <div><b data-count="${r.protein}" data-suffix="g">${r.protein}g</b><small>Protein</small></div>
     <div><b data-count="${n}">${n}</b><small>${n === 1 ? 'Time made' : 'Times made'}</small></div>
   </div>
-  <svg class="pk-bars sheetbars" viewBox="0 0 100 ${FIT_LABELS.length * 9}" preserveAspectRatio="none" aria-hidden="true">${FIT_LABELS.map(([k], i) => `<rect x="0" y="${i * 9 + 2}" width="100" height="4" rx="2" class="pk-track"/><rect x="0" y="${i * 9 + 2}" width="${Math.max(2, f.parts[k] * 100).toFixed(0)}" height="4" rx="2" class="pk-bar b${i}"/>`).join('')}</svg>
-  <p class="pk-keys">${FIT_LABELS.map(([k, l], i) => `<span class="b${i}">${l}</span>`).join('')}</p>`;
+  <h3>Why it scores ${f.score}</h3>${reasons(r, f, (dinnerAt() - Date.now()) / 36e5 > 0 ? (dinnerAt() - Date.now()) / 36e5 : 99)}`;
 }
 function recipeSheet(id) {
   const r = recipe(id);
