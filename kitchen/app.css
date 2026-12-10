@@ -775,3 +775,128 @@ tr.gone, li.gone { animation: gone .42s ease-in forwards; }
   .enter.from-r, .enter.from-l, .embers i, .gdish > .dish, .hq.live .gdish > .dish, .hq .btn.brass, .picks .btn.brass, .btn.brass.autopilot, .ripple, .m-bar { animation: none; }
   .rv { opacity: 1; transform: none; } .wsheen, .orbit { display: none; }
 }
+
+/* ================================================================ see-through dark */
+/* Glass panels over a slow-moving glow. Everything that was cream is now smoked glass. */
+html, body { background: #070B0D; }
+body { color: #E9E5DB; --glass: rgba(22,32,36,.55); --glass2: rgba(255,255,255,.06); --rim: rgba(255,255,255,.1); --txt2: #9DB0AD; }
+body::before, body::after { content: ""; position: fixed; z-index: -1; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(70px); opacity: .45; pointer-events: none; }
+body::before { left: -25vmax; top: -10vmax; background: radial-gradient(circle, rgba(255,138,61,.5), transparent 60%); animation: aurora1 22s ease-in-out infinite alternate; }
+body::after { right: -30vmax; bottom: -20vmax; background: radial-gradient(circle, rgba(91,168,255,.45), rgba(183,148,255,.25) 40%, transparent 65%); animation: aurora2 26s ease-in-out infinite alternate; }
+@keyframes aurora1 { to { transform: translate(30vw, 40vh) scale(1.2); } }
+@keyframes aurora2 { to { transform: translate(-25vw, -45vh) scale(1.15); } }
+main { position: relative; }
+main::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(rgba(120,200,220,.05) 1px, transparent 1px) 0 0 / 100% 28px, linear-gradient(90deg, rgba(120,200,220,.05) 1px, transparent 1px) 0 0 / 28px 100%;
+  animation: drift 30s linear infinite; mask: radial-gradient(ellipse at 50% 40%, #000 30%, transparent 85%); -webkit-mask: radial-gradient(ellipse at 50% 40%, #000 30%, transparent 85%); }
+.top { background: rgba(10,16,18,.6); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.nook svg rect:first-of-type { opacity: .6; }
+.tabs { background: rgba(8,12,14,.72); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); border-top: 1px solid var(--rim); }
+
+/* Glass */
+.hq, .board, .picks, .ovenhero, .verdict, .st, .days, .card, .owncard, .guide, .whose, .little, .sstats, .dials, .reel, .also-picks button {
+  background: var(--glass) !important; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
+.card, .days, .owncard, .guide, .whose, .little { box-shadow: inset 0 0 0 1px var(--rim) !important; color: #E9E5DB; }
+.days li + li, .ings li, .lately li, .found li, .also li, .buy tbody tr { border-color: var(--rim) !important; }
+.shelf { color: #F1ECE0; }
+.shelf::after { background: linear-gradient(90deg, rgba(255,138,61,.0), rgba(255,138,61,.7), rgba(91,168,255,.7), rgba(91,168,255,0)); height: 2px; bottom: -4px; box-shadow: 0 0 12px rgba(255,138,61,.4); }
+.shelf::before { display: none; }
+.note, .meta, .safe, .facts, .card .meta, .meal small, .meal.none, .lately small, .ings small, .found em, .buy thead th, .buy td, .find span, .add label, .time, .sub { color: var(--txt2) !important; }
+.meal, .card .name, .buy td.win, .found span { color: #F1ECE0; }
+.dn { color: var(--heat); }
+.have { color: #F2C14E; } .have.ok { color: var(--shop); }
+.link { color: #7EE3B8; }
+.buy b, .buy tbody tr.sec th { color: var(--keep); }
+.thumb.empty { border-color: rgba(255,255,255,.25); }
+
+/* Controls */
+.btn { background: rgba(255,255,255,.12); color: #F6F2E8; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); backdrop-filter: blur(8px); }
+.btn.line { background: rgba(255,255,255,.03); color: #F6F2E8; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35); }
+.btn.brass { background: var(--keep); color: #1C1506; box-shadow: none; }
+.chip, .pill, .seg { background: var(--glass2) !important; color: #D9D4C9; box-shadow: inset 0 0 0 1px var(--rim) !important; }
+.chip[aria-pressed="true"] { background: var(--keep) !important; color: #1C1506; box-shadow: 0 0 14px rgba(242,193,78,.45) !important; }
+.pill[aria-pressed="true"] { background: var(--shop) !important; color: #06281A; box-shadow: 0 0 12px rgba(61,220,151,.4) !important; }
+.pill.low { background: rgba(255,92,92,.2) !important; color: #FFC2C2; }
+.seg button { color: #CFC9BD; }
+.seg button[aria-pressed="true"] { background: rgba(255,255,255,.16); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+.find input, .add input, .notes textarea, .edit input, .edit select, .edit textarea, .time input {
+  background: rgba(255,255,255,.06) !important; color: #F1ECE0 !important; border-color: rgba(255,255,255,.18) !important; }
+.tags i { background: rgba(242,193,78,.16); color: #F2C14E; }
+.tick { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); }
+.flip { color: #D9D4C9; }
+.ings .got .flip { color: var(--shop); box-shadow: inset 0 0 0 1.5px var(--shop); }
+.ings .need .flip { background: rgba(255,92,92,.85); color: #fff; }
+.kidrow .flip, .switches .flip { background: var(--glass2); color: #D9D4C9; box-shadow: inset 0 0 0 1px var(--rim); }
+.rate button { color: rgba(255,255,255,.35); } .rate button[aria-pressed="true"] { color: var(--keep); text-shadow: 0 0 10px rgba(242,193,78,.6); }
+.little.warn { background: rgba(242,193,78,.12) !important; }
+.jobs.alert { background: rgba(255,92,92,.12) !important; color: #FFE1E1; }
+.whose b, .little b { color: #fff; }
+.wk-key, .why span { color: var(--txt2); }
+.sheet .why span { color: var(--txt2); } .sheet .why b { color: #F1ECE0; } .sheet .pk-track, .m-track { fill: rgba(255,255,255,.1); }
+.meter small { color: var(--txt2); } .m-bar { fill: var(--shop); }
+
+/* Sheets: frosted glass */
+.scrim { background: rgba(2,4,6,.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.sheet { background: rgba(14,20,23,.82) !important; color: #E9E5DB; backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3); box-shadow: 0 -1px 0 var(--rim), 0 -20px 60px rgba(0,0,0,.6); }
+.sheet .art { border-bottom: 2px solid rgba(255,138,61,.6); box-shadow: 0 8px 30px -10px rgba(255,138,61,.4); }
+.close { background: rgba(20,28,32,.75); color: #F1ECE0; backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px var(--rim); }
+.steps li::before { color: var(--heat); }
+
+/* ================================================================ recipes, fully animated */
+/* Cards: a scan line sweeps across each one, the dish turns, the edge catches light. */
+.card { position: relative; overflow: hidden; transition: transform .2s; }
+.card::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(140,220,255,.10) 48%, rgba(255,255,255,.18) 50%, rgba(140,220,255,.10) 52%, transparent 65%) -150% 0 / 250% 100% no-repeat;
+  animation: scan 6s ease-in-out infinite; }
+.cards > li:nth-child(3n+2) .card::after { animation-delay: 1.5s; } .cards > li:nth-child(3n) .card::after { animation-delay: 3s; }
+@keyframes scan { 0%, 50% { background-position: -150% 0; } 100% { background-position: 250% 0; } }
+.card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
+  background: linear-gradient(var(--a, 0deg), rgba(255,138,61,.0), rgba(255,138,61,.6), rgba(91,168,255,.6), rgba(91,168,255,0));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: .55; animation: rim 8s linear infinite; }
+@property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes rim { to { --a: 360deg; } }
+.card .thumb { position: relative; }
+.card .thumb > .dish { transition: transform .4s; animation: turn 50s linear infinite; }
+.cards > li:nth-child(even) .card .thumb > .dish { animation-direction: reverse; }
+.card .thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15), inset 0 -20px 30px -20px rgba(0,0,0,.6); }
+.card:active { transform: scale(.98); }
+/* Cards arrive one after another, and each one further down rises in as you scroll to it. */
+.cards > li.rv2 { opacity: 0; transform: translateY(28px) scale(.97); }
+.cards > li.rv2.in { opacity: 1; transform: none; transition: opacity .55s ease-out, transform .6s cubic-bezier(.2,.8,.2,1); }
+.cards > li.rv2.in .m-bar { transform-box: fill-box; transform-origin: left; animation: growx .9s .15s cubic-bezier(.2,.8,.2,1) both, barglow 3s 1s ease-in-out infinite; }
+/* Tags pop in */
+.enter .tags i, .rv2.in .tags i { animation: up .4s ease-out both; }
+.enter .tags i:nth-child(2), .rv2.in .tags i:nth-child(2) { animation-delay: .08s; } .enter .tags i:nth-child(3), .rv2.in .tags i:nth-child(3) { animation-delay: .16s; }
+/* Chips slide in */
+.enter .chips .chip { animation: fromR .4s cubic-bezier(.2,.8,.2,1) both; }
+.enter .chips .chip:nth-child(2) { animation-delay: .03s; } .enter .chips .chip:nth-child(3) { animation-delay: .06s; } .enter .chips .chip:nth-child(4) { animation-delay: .09s; }
+.enter .chips .chip:nth-child(5) { animation-delay: .12s; } .enter .chips .chip:nth-child(n+6) { animation-delay: .15s; }
+
+/* An open recipe plays like a short film: the picture zooms in, the numbers run, what goes in ticks down the list, the steps light up one by one. */
+.sheet.fresh .art > .dish, .sheet.fresh .art > img { animation: artin 1s cubic-bezier(.2,.8,.2,1) both, drift 14s 1s ease-in-out infinite alternate; }
+@keyframes artin { from { transform: scale(1.25); filter: blur(6px) brightness(.6); } }
+.sheet .art { position: relative; }
+.sheet .art::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 0 48%, rgba(140,220,255,.25) 50%, transparent 52% 100%) 0 -100% / 100% 200% no-repeat; animation: scanv 4.5s ease-in-out infinite; }
+@keyframes scanv { 0%, 40% { background-position: 0 -100%; } 100% { background-position: 0 200%; } }
+.sheet.fresh .ings li { animation: fromR .45s cubic-bezier(.2,.8,.2,1) both; }
+.sheet.fresh .ings li:nth-child(5) { animation-delay: .45s; } .sheet.fresh .ings li:nth-child(6) { animation-delay: .5s; } .sheet.fresh .ings li:nth-child(7) { animation-delay: .55s; } .sheet.fresh .ings li:nth-child(n+8) { animation-delay: .6s; }
+.steps li::before { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; font: 600 .9rem/1 ui-monospace, Menlo, monospace; box-shadow: inset 0 0 0 1.5px var(--heat); top: .25rem; }
+.sheet.fresh .steps li { animation: steplight .6s cubic-bezier(.2,.8,.2,1) both; }
+.sheet.fresh .steps li:nth-child(1) { animation-delay: .5s; } .sheet.fresh .steps li:nth-child(2) { animation-delay: .75s; } .sheet.fresh .steps li:nth-child(3) { animation-delay: 1s; }
+.sheet.fresh .steps li:nth-child(4) { animation-delay: 1.25s; } .sheet.fresh .steps li:nth-child(n+5) { animation-delay: 1.5s; }
+@keyframes steplight { from { opacity: 0; transform: translateX(-14px); } 60% { opacity: 1; text-shadow: 0 0 12px rgba(255,138,61,.6); } to { text-shadow: none; } }
+.sheet.fresh .sstats > div { animation: upscale .5s cubic-bezier(.2,.8,.2,1) both; }
+.sheet.fresh .sstats > div:nth-child(2) { animation-delay: .08s; } .sheet.fresh .sstats > div:nth-child(3) { animation-delay: .16s; } .sheet.fresh .sstats > div:nth-child(4) { animation-delay: .24s; }
+.sstats b { color: var(--keep); text-shadow: 0 0 10px rgba(242,193,78,.4); }
+.sheet .chips .chip { transition: background-color .2s, transform .2s; }
+
+/* Oven tab hero glows teal */
+.ovenhero { box-shadow: inset 0 0 0 1px rgba(95,211,224,.35), 0 0 30px -8px rgba(95,211,224,.4) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after, main::before, .card::after, .card::before, .card .thumb > .dish, .sheet .art::after, .sheet.fresh .art > .dish, .sheet.fresh .ings li, .sheet.fresh .steps li, .sheet.fresh .sstats > div, .enter .chips .chip, .enter .tags i { animation: none; }
+  .cards > li.rv2 { opacity: 1; transform: none; }
+}
+body::before, body::after { opacity: .7; }
+.verdict { border-bottom: 0 !important; box-shadow: inset 0 3px 0 var(--shop), 0 0 30px -10px rgba(61,220,151,.35) !important; }
+.verdict .kicker { color: var(--shop); }

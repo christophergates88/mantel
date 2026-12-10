@@ -38,6 +38,8 @@ function enter() {
   countUp(v);
   if (seen) v.querySelectorAll(':scope > section, :scope > .stats, :scope > .shelf, :scope > .days, :scope > .snap, :scope > .verdict, :scope > table').forEach(el => {
     if (el.getBoundingClientRect().top > innerHeight * 0.9) { el.classList.add('rv'); seen.observe(el); } });
+  // Recipe cards below the fold rise in one by one as they scroll into view.
+  if (seen) v.querySelectorAll('.cards > li').forEach(li => { if (li.getBoundingClientRect().top > innerHeight * 0.92) { li.classList.add('rv2'); seen.observe(li); } });
   clearTimeout(enterTimer); enterTimer = setTimeout(() => v.classList.remove('enter'), 1300);
 }
 // Numbers marked data-count run up from zero to their value.
