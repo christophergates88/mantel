@@ -244,7 +244,7 @@ img.dish { object-fit: cover; }
 .cards.tight .card[aria-current] { box-shadow: inset 0 0 0 3px var(--brass-ink); }
 :focus-visible { outline-color: var(--brass-ink); }
 .top :focus-visible, .tabs :focus-visible, .hero :focus-visible, .verdict :focus-visible { outline-color: var(--brass); }
-@media (max-height: 700px) { .hero > .dish { aspect-ratio: 16 / 6.5; } }
+@media (max-height: 700px) { .hero > .dish, .heroart > .dish { aspect-ratio: 16 / 6.5; } }
 
 /* Added with alerts, freezer packs, notes and the list of recent changes. */
 a.btn { text-decoration: none; }
@@ -296,7 +296,7 @@ a.btn { text-decoration: none; }
 .ovenart { width: 100%; height: auto; overflow: visible; }
 .ovenart .glow { animation: glow 2.6s ease-in-out infinite; }
 .ovenart .el { animation: elem 2.6s ease-in-out infinite; }
-.ovenart .steam path { fill: none; stroke: #E9E1D2; stroke-width: 2.5; stroke-linecap: round; opacity: 0; animation: rise 3.2s ease-out infinite; }
+.ovenart .steam path { fill: none; stroke: #E9E1D2; stroke-width: 2.5; stroke-linecap: round; opacity: 0; animation: steamup 3.2s ease-out infinite; }
 .ovenart .steam path:nth-child(2) { animation-delay: 1.05s; }
 .ovenart .steam path:nth-child(3) { animation-delay: 2.1s; }
 .ovenart .knob, .ovenart .tick { transform-box: view-box; }
@@ -305,7 +305,7 @@ a.btn { text-decoration: none; }
 .ovenart .t3 { transform-origin: 152px 88px; animation: twist 1.4s .8s ease-out both; --to: 160deg; }
 @keyframes glow { 0%, 100% { opacity: .55; } 50% { opacity: .95; } }
 @keyframes elem { 0%, 100% { stroke: #FFB35C; } 50% { stroke: #FFE0A8; } }
-@keyframes rise { 0% { opacity: 0; transform: translateY(8px); } 30% { opacity: .8; } 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes steamup { 0% { opacity: 0; transform: translateY(8px); } 30% { opacity: .8; } 100% { opacity: 0; transform: translateY(-14px); } }
 @keyframes twist { from { transform: rotate(0deg); } to { transform: rotate(var(--to)); } }
 
 /* The three dials on a Wonder Oven recipe turn to their settings when it opens. */
@@ -335,4 +335,87 @@ a.btn { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   .ovenart .glow, .ovenart .el, .ovenart .steam path, .ovenart .tick { animation: none; }
   .ovenart .steam path { opacity: .5; }
+}
+
+/* ---------------------------------------------------------------- motion throughout */
+/* A new screen: its pieces rise in one after another. */
+.enter > *, .enter .cards > li, .enter .days > li, .enter .pills > * { animation: up .5s cubic-bezier(.2,.8,.2,1) both; }
+.enter > :nth-child(2) { animation-delay: .04s; } .enter > :nth-child(3) { animation-delay: .08s; } .enter > :nth-child(4) { animation-delay: .12s; }
+.enter > :nth-child(5) { animation-delay: .16s; } .enter > :nth-child(6) { animation-delay: .2s; } .enter > :nth-child(n+7) { animation-delay: .24s; }
+.enter .cards > li:nth-child(1), .enter .days > li:nth-child(1) { animation-delay: .1s; }
+.enter .cards > li:nth-child(2), .enter .days > li:nth-child(2) { animation-delay: .15s; }
+.enter .cards > li:nth-child(3), .enter .days > li:nth-child(3) { animation-delay: .2s; }
+.enter .cards > li:nth-child(4), .enter .days > li:nth-child(4) { animation-delay: .25s; }
+.enter .cards > li:nth-child(5), .enter .days > li:nth-child(5) { animation-delay: .3s; }
+.enter .cards > li:nth-child(6), .enter .days > li:nth-child(6) { animation-delay: .35s; }
+.enter .cards > li:nth-child(n+7), .enter .days > li:nth-child(n+7) { animation-delay: .4s; }
+.enter .pills > * { animation-duration: .4s; }
+@keyframes up { from { opacity: 0; transform: translateY(14px); } }
+
+/* The plant on the shelf sways a little. */
+.nook .sway { transform-box: view-box; transform-origin: 43px 46px; animation: sway 6s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2.5deg); } }
+
+/* The tab you are on gets a brass bar that draws in. */
+.tabs button { position: relative; }
+.tabs button[aria-current]::after { content: ""; position: absolute; left: 28%; right: 28%; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--brass); animation: draw .35s ease-out both; }
+@keyframes draw { from { transform: scaleX(0); } }
+
+/* Dinner is cooking: steam rises off the dish and the dish breathes. */
+.heroart { position: relative; overflow: hidden; }
+.heroart > .dish { aspect-ratio: 16 / 10; height: auto; }
+.hero.live .heroart > .dish { animation: breathe 7s ease-in-out infinite; }
+.vapor { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.vapor path { opacity: 0; filter: blur(1.5px); animation: vapor 4.2s ease-out infinite; transform-box: view-box; }
+.vapor path:nth-child(2) { animation-delay: 1.4s; } .vapor path:nth-child(3) { animation-delay: 2.8s; }
+.hero.oven .heroart::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, rgba(255,150,50,.28), transparent 65%); animation: glow 2.6s ease-in-out infinite; pointer-events: none; }
+@keyframes vapor { 0% { opacity: 0; transform: translateY(18px) scaleX(.8); } 25% { opacity: .5; } 100% { opacity: 0; transform: translateY(-30px) scaleX(1.3); } }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+
+/* A night that was just planned glows brass for a moment. */
+.days li.just { animation: just 1.8s ease-out both; }
+@keyframes just { 0% { background: rgba(192,154,78,.0); } 15% { background: rgba(192,154,78,.38); } 100% { background: rgba(192,154,78,0); } }
+
+/* Surprise me: the rotation spins past and stops on its pick. */
+.reel { height: 5.5rem; overflow: hidden; margin-top: 1.1rem; border-radius: 14px; background: var(--paper); box-shadow: inset 0 0 0 2px var(--brass);
+  -webkit-mask: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+.strip { animation: reel 1.9s cubic-bezier(.12,.6,.15,1) forwards; }
+.strip li { display: flex; align-items: center; gap: .9rem; height: 5.5rem; padding: 0 1rem; font: 400 1.25rem/1.2 var(--display); }
+.strip .thumb { width: 4rem; height: 4rem; }
+@keyframes reel { from { transform: translateY(0); } to { transform: translateY(-60.5rem); } }
+.landed { text-align: center; margin-top: 1rem; font: 400 1.5rem/1.2 var(--script); color: var(--brass-ink); opacity: 0; animation: up .5s 1.9s ease-out forwards; }
+
+/* Stars and rotation pop when pressed. */
+.pop { animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
+.pop.p1 { animation-delay: .05s; } .pop.p2 { animation-delay: .1s; } .pop.p3 { animation-delay: .15s; } .pop.p4 { animation-delay: .2s; }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* Shopping list: the two stores race, and a bought item ticks and slides away. */
+.race { display: block; width: 100%; height: 2.4rem; margin-top: 1rem; }
+.tick { transition: background-color .2s; }
+.tick.done { background: var(--fern); box-shadow: none; }
+.tick.done::before { content: ""; position: absolute; left: .62rem; top: .42rem; width: .5rem; height: .95rem; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); animation: up .2s ease-out; }
+tr.gone, li.gone { animation: gone .42s ease-in forwards; }
+@keyframes gone { to { opacity: 0; transform: translateX(40%); } }
+
+/* Kitchen: ticking things on and off eases instead of snapping. */
+.pill, .chip, .flip, .seg button { transition: background-color .25s, color .25s, box-shadow .25s, transform .15s; }
+.pill:active, .chip:active, .btn:active, .card:active { transform: scale(.97); }
+.card, .owncard { transition: transform .15s; }
+
+/* An open recipe: the picture drifts slowly, and what goes in and the steps come in one after another. */
+.sheet .art > .dish { animation: drift 14s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: scale(1); } to { transform: scale(1.08) translate(-1.5%, 1%); } }
+.sheet.fresh > *, .sheet.fresh .ings li, .sheet.fresh .steps li { animation: up .45s cubic-bezier(.2,.8,.2,1) both; }
+.sheet.fresh > :nth-child(3) { animation-delay: .06s; } .sheet.fresh > :nth-child(4) { animation-delay: .1s; } .sheet.fresh > :nth-child(5) { animation-delay: .14s; } .sheet.fresh > :nth-child(n+6) { animation-delay: .18s; }
+.sheet.fresh .ings li:nth-child(1), .sheet.fresh .steps li:nth-child(1) { animation-delay: .2s; }
+.sheet.fresh .ings li:nth-child(2), .sheet.fresh .steps li:nth-child(2) { animation-delay: .25s; }
+.sheet.fresh .ings li:nth-child(3), .sheet.fresh .steps li:nth-child(3) { animation-delay: .3s; }
+.sheet.fresh .ings li:nth-child(4), .sheet.fresh .steps li:nth-child(4) { animation-delay: .35s; }
+.sheet.fresh .ings li:nth-child(n+5), .sheet.fresh .steps li:nth-child(n+5) { animation-delay: .4s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .enter > *, .enter .cards > li, .enter .days > li, .enter .pills > *, .nook .sway, .tabs button[aria-current]::after, .hero.live .heroart > .dish, .vapor path,
+  .hero.oven .heroart::after, .days li.just, .strip, .landed, .pop, tr.gone, li.gone, .sheet .art > .dish, .sheet.fresh > *, .sheet.fresh .ings li, .sheet.fresh .steps li { animation: none; }
+  .landed { opacity: 1; }
 }

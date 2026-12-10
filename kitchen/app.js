@@ -22,6 +22,22 @@ const pic = r => state.photos?.[r.id] && API && !r.idea
   ? `<img class="dish" src="${API}/photo/${state.house}/${r.id}?v=${state.photos[r.id]}" alt="Photo of ${esc(r.name)}" loading="lazy">`
   : dish(r.id, r.name, r.look, !!r.oven);
 const KID = 'Cason';
+// ---------------------------------------------------------------- motion
+// Movement that says what just happened: a new screen slides in, nights that were just planned glow, steam rises
+// while dinner cooks. Entrances play once (the class comes off again), so the minute-by-minute redraw stays still.
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let enterTimer;
+function enter() {
+  const v = document.querySelector('#view'); if (!v || calm()) return;
+  v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter');
+  clearTimeout(enterTimer); enterTimer = setTimeout(() => v.classList.remove('enter'), 1300);
+}
+const justSet = new Set(); let justTimer;
+function justPlanned(...keys) {
+  for (const k of keys) justSet.add(k);
+  clearTimeout(justTimer); justTimer = setTimeout(() => { justSet.clear(); document.querySelectorAll('.just').forEach(x => x.classList.remove('just')); }, 2200);
+}
+function pop(els) { els.forEach((x, n) => { x.classList.remove('pop'); void x.offsetWidth; x.classList.add('pop', 'p' + Math.min(n, 4)); }); }
 const SPECIAL = { '@leftovers': 'Leftovers', '@out': 'Eating out' }; // nights with nothing to cook
 const soft = n => /^(Sunday|Greek|Tuscan|Italian|French|Thai|Mexican|Cuban|Korean)\b/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); // mid-sentence
 const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
@@ -382,11 +398,11 @@ function autoplan(from = 0, to = 7) {
     const score = r => [r.ings[0][0] === lastMeat ? 1 : 0, state.kid[r.id] === 'no' ? 1 : 0, state.rot[r.id] ? 0 : 1, meats[r.ings[0][0]] || 0, weekday && r.hours < 8 ? 1 : 0, packOf(r) ? 0 : 1, missing(r).length, -(state.rate[r.id] || 0), -r.protein];
     pool.sort((a, b) => { const x = score(a), y = score(b); for (let n = 0; n < x.length; n++) if (x[n] !== y[n]) return x[n] - y[n]; return 0; });
     const r = pool[0];
-    state.plan[d.key] = r.id; used.add(r.id); filled++;
+    state.plan[d.key] = r.id; used.add(r.id); filled++; justPlanned(d.key);
     meats[r.ings[0][0]] = (meats[r.ings[0][0]] || 0) + 1;
     const next = d.i + 1 < to ? days_[d.i + 1] : null;
     lastMeat = r.ings[0][0];
-    if (r.serves >= 8 && next && !state.plan[next.key] && !leftovers) { state.plan[next.key] = '@leftovers'; state.left[next.key] = r.id; filled++; leftovers++; }
+    if (r.serves >= 8 && next && !state.plan[next.key] && !leftovers) { state.plan[next.key] = '@leftovers'; state.left[next.key] = r.id; filled++; leftovers++; justPlanned(next.key); }
   }
   if (!filled) return toast('Every night already has a plan');
   note(`planned ${filled} ${filled === 1 ? 'night' : 'nights'}${from ? ' of next week' : ''} with Plan it for me`);
@@ -443,7 +459,7 @@ function homeView() {
     const pct = Math.max(3, Math.min(100, Math.round((Date.now() - cook.start) / (r.hours * 36e5) * 100)));
     body = `<p class="kicker">In the ${vessel(r)}</p><h2>${esc(r.name)}</h2>
       <p class="when">${Date.now() >= done ? `Ready since ${clock(done)}.${r.oven ? ' Check the temperature before it comes out.' : ' It is holding on warm.'}` : `On since ${clock(start)}. Ready about ${clock(done)}.`}</p>
-      <svg class="bar" viewBox="0 0 100 3" preserveAspectRatio="none" role="img" aria-label="${pct} percent of the way there"><rect class="track" width="100" height="3"/><rect class="fill" width="${pct}" height="3"/></svg>
+      <svg class="bar" viewBox="0 0 100 3" preserveAspectRatio="none" role="img" aria-label="${pct} percent of the way there"><rect class="track" width="100" height="3"/><rect class="fill" width="${pct}" height="3"/><rect class="shine" x="-20" width="14" height="3" fill="#fff" opacity=".35"><animate attributeName="x" from="-20" to="${pct}" dur="2.4s" repeatCount="indefinite"/></rect></svg>
       <div class="acts"><button class="btn brass" data-served="${r.id}">Dinner is served</button><button class="btn ghost" data-open="${r.id}">Recipe</button></div>`;
   } else if (special) {
     body = `<p class="kicker">Tonight</p><h2>${special}</h2>
@@ -482,7 +498,7 @@ function homeView() {
   const stashed = Object.keys(state.stash).filter(recipe), packed = Object.keys(state.packs).filter(recipe);
   const recent = [...state.acts].reverse().slice(0, 5);
   return `
-  <section class="hero">${special || tooLate ? '' : pic(ate || r)}<div class="panel">${body}</div></section>
+  <section class="hero${cook ? ' live' + (r.oven ? ' oven' : '') : ''}">${special || tooLate ? '' : `<div class="heroart">${pic(ate || r)}${cook ? VAPOR : ''}</div>`}<div class="panel">${body}</div></section>
   ${jobs.length ? `<p class="little jobs"><b>One job tonight.</b> ${jobs.map(x => esc(thawLine(x))).join(' ')}</p>` : ''}
   ${setupCard()}
 
@@ -529,6 +545,9 @@ function homeView() {
   </div>`;
 }
 let showNext = false;
+// Steam over the dish while it cooks.
+const VAPOR = `<svg class="vapor" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+  <path d="M78 96c-10-14 10-22 0-36s10-22 0-34"/><path d="M100 100c-10-14 10-22 0-36s10-22 0-34"/><path d="M122 96c-10-14 10-22 0-36s10-22 0-34"/></g></svg>`;
 // One short prompt at a time for a phone that is new to Simmer: whose it is, then the home screen, then alerts.
 const hinted = k => { try { return localStorage.getItem('simmer.hint.' + k) === '1'; } catch { return true; } };
 function setupCard() {
@@ -563,6 +582,9 @@ const shortDate = key => new Date(key + 'T12:00:00').toLocaleDateString('en-US',
 const prepMissing = p => (p.kind ? missing(p).length : p.ings.filter(([id]) => !p.pack.includes(id) && !state.have[id]).length);
 const actRow = a => `<li><span><b>${a.w ? (a.w === who ? 'You' : esc(a.w)) : 'Someone'}</b> ${esc(actText(a))}</span><small>${ago(a.t)}</small></li>`;
 function dayRow(d) {
+  return dayRow_(d).replace('<li class="dayrow">', `<li class="dayrow${justSet.has(d.key) ? ' just' : ''}">`).replace(/^<li>/, `<li${justSet.has(d.key) ? ' class="just"' : ''}>`);
+}
+function dayRow_(d) {
   const v = state.plan[d.key], p = recipe(v);
   if (SPECIAL[v]) return `<li class="dayrow"><button class="day" ${v === '@leftovers' && !leftName(d.key) ? `data-leftrow="${d.key}"` : `data-pick="${d.key}"`} aria-label="${dayName(d)}: ${SPECIAL[v]}. ${esc(specialNote(v, d.key))}.">
     <span class="dn">${dayShort(d)}</span><span class="thumb">${BOX}</span><span class="meal">${SPECIAL[v]}<small>${esc(specialNote(v, d.key))}</small></span></button>
@@ -737,6 +759,10 @@ function listView() {
     <p class="pick">${cheaper}</p>
     <p>About ${money(Math.abs(shop.w - shop.i))} less for this list.</p>
     ${real * 2 < n ? `<p class="stock">Most of the Ingles prices here are still estimates.</p>` : ''}
+    <svg class="race" viewBox="0 0 100 22" preserveAspectRatio="none" role="img" aria-label="Walmart ${money(shop.w)}, Ingles ${money(shop.i)}">
+      ${[['w', shop.w, 2], ['i', shop.i, 13]].map(([k, v, y]) => { const top = Math.max(shop.w, shop.i) || 1, w = Math.max(4, Math.round(v / top * 100)), win = v === Math.min(shop.w, shop.i);
+        return `<rect x="0" y="${y}" width="100" height="7" rx="3.5" fill="rgba(255,255,255,.12)"/><rect x="0" y="${y}" width="${w}" height="7" rx="3.5" fill="${win ? '#C09A4E' : '#8C9A9E'}"><animate attributeName="width" from="0" to="${w}" dur="${k === 'w' ? 1.1 : 1.3}s" calcMode="spline" keySplines=".2 .8 .2 1" keyTimes="0;1"/></rect>`; }).join('')}
+    </svg>
     <dl><div><dt>Walmart</dt><dd>${money(shop.w)}</dd></div><div><dt>Ingles</dt><dd>${money(shop.i)}</dd></div></dl>
   </div>
   <button class="btn line wide" data-share-list>Send this list</button>
@@ -778,8 +804,12 @@ function render() {
 
 let lastFocus = null;
 let stale = false; // a sync arrived while a sheet was open or something was being typed
+let freshTimer;
 function openSheet(html) {
-  if ($('#sheet').hidden) lastFocus = document.activeElement;
+  if ($('#sheet').hidden) {
+    lastFocus = document.activeElement;
+    if (!calm()) { $('#sheet').classList.add('fresh'); clearTimeout(freshTimer); freshTimer = setTimeout(() => $('#sheet').classList.remove('fresh'), 1400); }
+  }
   $('#sheet').innerHTML = html;
   $('#sheet').hidden = false; $('#scrim').hidden = false;
   $('#sheet').scrollTop = 0;
@@ -1147,12 +1177,28 @@ function spin(key, from = '') {
   if (pool.some(r => !planned.has(r.id))) pool = pool.filter(r => !planned.has(r.id));
   if (!pool.length) return toast(from === 'oven' ? 'Nothing else from the Wonder Oven is on rotation yet' : 'Nothing else is on rotation yet');
   const r = pool[Math.floor(Math.random() * pool.length)];
-  state.plan[key] = r.id;
-  if (key === today() && state.cooking && state.cooking.id !== r.id) state.cooking = null;
   const d = all.find(x => x.key === key);
-  note(`planned ${r.name} for ${d.i === 0 ? 'tonight' : d.i === 1 ? 'tomorrow' : dayName(d)}`);
-  save(); closeSheet(); render();
-  toast(`${r.name} for ${d.i === 0 ? 'tonight' : d.i === 1 ? 'tomorrow' : dayName(d)}`);
+  const land = () => {
+    busy = false;
+    state.plan[key] = r.id;
+    if (key === today() && state.cooking && state.cooking.id !== r.id) state.cooking = null;
+    note(`planned ${r.name} for ${d.i === 0 ? 'tonight' : d.i === 1 ? 'tomorrow' : dayName(d)}`);
+    justPlanned(key);
+    save(); closeSheet(); render();
+    toast(`${r.name} for ${d.i === 0 ? 'tonight' : d.i === 1 ? 'tomorrow' : dayName(d)}`);
+  };
+  if (calm()) return land();
+  // A slot-machine reel: the rotation spins past and stops on the one it picked.
+  const deck = onRotation(from === 'oven' ? true : from === 'slow' ? false : null);
+  const strip = [];
+  for (let n = 0; n < 11; n++) { let x; do { x = deck[Math.floor(Math.random() * deck.length)]; } while (deck.length > 1 && x === strip[n - 1]); strip.push(x); }
+  if (strip[10] === r && deck.length > 1) strip[10] = deck.find(x => x !== r);
+  strip.push(r);
+  busy = true;
+  openSheet(`<h2 id="sheetTitle">Spinning the rotation for ${d.i === 0 ? 'tonight' : d.i === 1 ? 'tomorrow' : dayName(d)}</h2>
+    <div class="reel" aria-hidden="true"><ul class="strip">${strip.map(x => `<li><span class="thumb">${pic(x)}</span><span>${esc(x.name)}</span></li>`).join('')}</ul></div>
+    <p class="blurb landed">${esc(r.name)}</p>`);
+  setTimeout(land, 2800);
 }
 
 // ---------------------------------------------------------------- photos
@@ -1364,9 +1410,9 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if ('undo' in d) { const u = undoWith; undoWith = null; $('#toast').classList.remove('on'); return u && u(); }
   if ('close' in d) return closeSheet();
-  if (d.tab) { tab = d.tab; render(); window.scrollTo(0, 0); return; }
-  if (d.filter) { filter = d.filter; render(); return; }
-  if (d.shelf) { shelfKind = d.shelf; render(); return; }
+  if (d.tab) { tab = d.tab; render(); enter(); window.scrollTo(0, 0); return; }
+  if (d.filter) { filter = d.filter; render(); enter(); return; }
+  if (d.shelf) { shelfKind = d.shelf; render(); enter(); return; }
   if (d.who) { setWho(d.who); return render(); }
   if ('whoAsk' in d) {
     return openSheet(`${closer}<h2 id="sheetTitle">Whose phone is this?</h2>
@@ -1420,8 +1466,8 @@ document.addEventListener('click', e => {
   if ('own' in d) return ownSheet('', d.own === 'oven' ? 'oven' : d.own === 'slow' ? 'slow' : tab === 'oven' ? 'oven' : 'slow');
   if (d.edit) return editSheet(d.edit);
   if (d.unings) { const li = b.closest('li'); li.hidden = true; return; }
-  if (d.oshelf) { ovenKind = d.oshelf; render(); return; }
-  if (d.ofilter) { ovenFilter = d.ofilter; render(); return; }
+  if (d.oshelf) { ovenKind = d.oshelf; render(); enter(); return; }
+  if (d.ofilter) { ovenFilter = d.ofilter; render(); enter(); return; }
   if ('guide' in d) { showGuide = !showGuide; render(); if (showGuide) $('.guide')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
   if ('ownPhoto' in d) { ownMode = true; shotFor = ''; $('#photo').setAttribute('multiple', ''); $('#photo').value = ''; $('#photo').click(); return; }
   if (d.rot) {
@@ -1430,7 +1476,7 @@ document.addEventListener('click', e => {
     save();
     const on = !!state.rot[d.rot];
     b.textContent = on ? 'On rotation' : 'Put on rotation';
-    b.setAttribute('aria-pressed', on); b.classList.toggle('brass', on); b.classList.toggle('line', !on);
+    b.setAttribute('aria-pressed', on); b.classList.toggle('brass', on); b.classList.toggle('line', !on); if (on) pop([b]);
     render();
     return toast(on ? 'On rotation' : 'Taken off rotation');
   }
@@ -1440,6 +1486,7 @@ document.addEventListener('click', e => {
     if (state.rate[d.rid]) note(`gave the ${soft(recipe(d.rid).name)} ${n} ${n === 1 ? 'star' : 'stars'}`, 'rate:' + d.rid);
     save();
     b.parentElement.querySelectorAll('button').forEach(x => { const on = +x.dataset.rate <= (state.rate[d.rid] || 0); x.setAttribute('aria-pressed', on); x.textContent = on ? '★' : '☆'; });
+    pop([...b.parentElement.querySelectorAll('button[aria-pressed="true"]')]);
     return render();
   }
   if (d.spin) return spin(d.spin, d.from || '');
@@ -1451,7 +1498,7 @@ document.addEventListener('click', e => {
     b.dataset.sure = '1'; b.textContent = 'Tap again to remove it for good';
     return;
   }
-  if (d.goto) { tab = 'recipes'; shelfKind = d.goto; render(); window.scrollTo(0, 0); return; }
+  if (d.goto) { tab = 'recipes'; shelfKind = d.goto; render(); enter(); window.scrollTo(0, 0); return; }
   if (d.prep) {
     const on = state.prep.includes(d.prep);
     state.prep = on ? state.prep.filter(x => x !== d.prep) : [...state.prep, d.prep];
@@ -1479,6 +1526,7 @@ document.addEventListener('click', e => {
     note(state.plan[d.plan] ? `planned ${SPECIAL[d.id] ? SPECIAL[d.id].toLowerCase() : recipe(d.id).name} for ${on}` : `cleared dinner for ${on}`, 'plan:' + d.plan);
     if (d.id === '@leftovers' && state.plan[d.plan] === '@leftovers') { save(); return leftSheet(d.plan); }
     delete state.left[d.plan];
+    if (state.plan[d.plan]) justPlanned(d.plan);
     save();
     if (b.classList.contains('chip')) {
       b.setAttribute('aria-pressed', state.plan[d.plan] === d.id); render();
@@ -1495,7 +1543,7 @@ document.addEventListener('click', e => {
     save(); closeSheet(); render();
     return toast(d.id ? `Leftovers from the ${soft(recipe(d.id).name)}` : 'Leftovers planned');
   }
-  if (d.tonight) { state.plan[today()] = d.tonight; note(`planned ${recipe(d.tonight).name} for tonight`, 'plan:' + today()); save(); render(); return toast('Planned for tonight'); }
+  if (d.tonight) { justPlanned(today()); state.plan[today()] = d.tonight; note(`planned ${recipe(d.tonight).name} for tonight`, 'plan:' + today()); save(); render(); return toast('Planned for tonight'); }
   if (d.start) {
     const r = recipe(d.start), bag = packOf(r); // with a freezer pack, only what stayed out of the bag came from the kitchen
     for (const [iid] of r.ings) if (!bag || bag.includes(iid)) state.have[iid] = true;
@@ -1532,8 +1580,14 @@ document.addEventListener('click', e => {
     return render();
   }
   if (d.extra) { const undo = snap(); const [gone] = state.extra.splice(+d.extra, 1); save(); render(); return toast(`${gone} removed`, undo); }
-  if (d.bought) { const undo = snap(); state.have[d.bought] = true; delete state.low[d.bought]; note('ticked # off the shopping list', 'bought'); save(); render(); return toast('Bought', undo); }
-  if (d.todo) { const undo = snap(); state.todo.splice(+d.todo, 1); note('ticked # off the shopping list', 'bought'); save(); render(); return toast('Bought', undo); }
+  if (d.bought || d.todo) {
+    const undo = snap(), row = b.closest('tr, li');
+    if (d.bought) { state.have[d.bought] = true; delete state.low[d.bought]; } else state.todo.splice(+d.todo, 1);
+    note('ticked # off the shopping list', 'bought'); save();
+    b.classList.add('done'); row?.classList.add('gone');
+    setTimeout(render, calm() ? 0 : 420);
+    return toast('Bought', undo);
+  }
   if (d.staple) {
     const id = d.staple;
     if (state.low[id]) { delete state.low[id]; delete state.have[id]; }      // low -> out
@@ -1685,7 +1739,7 @@ window.addEventListener('online', () => pull()); // back in signal: send what wa
 setInterval(() => { if (tab === 'home' && $('#sheet').hidden && !document.hidden) render(); }, 60000);
 
 keep();
-render();
+render(); enter();
 firstPull = pull().finally(() => { firstPull = null; });
 // Ask the server whether the recipe writer is on; remember the answer so a dropped connection does not hide the button.
 try { canWrite = localStorage.getItem('simmer.writer') === '1'; } catch { /* no storage */ }
