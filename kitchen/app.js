@@ -541,10 +541,10 @@ function stats() {
   const ring = f => `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="st-track"/><circle cx="18" cy="18" r="15" class="st-arc" stroke-dasharray="${(Math.max(0.01, f) * 94.25).toFixed(1)} 94.25" transform="rotate(-90 18 18)"/></svg>`;
   const pct = ings ? Math.round(got / ings * 100) : 0;
   return `<div class="stats">
-    <button class="st" data-tab="kitchen">${ring(pct / 100)}<span><b data-count="${pct}" data-suffix="%">${pct}%</b><small>of this week's food is in the house</small></span></button>
-    <button class="st" data-tab="list">${ring(Math.min(1, shop.items.length / 20))}<span><b>${money(cost)}</b><small>${shop.items.length} ${shop.items.length === 1 ? 'thing' : 'things'} left to buy</small></span></button>
-    <button class="st" data-tab="recipes">${ring(prot / 50)}<span><b data-count="${prot}" data-suffix="g">${prot}g</b><small>protein a plate this week</small></span></button>
-    <button class="st" data-goto-rot>${ring(onRotation().length ? 1 - due / onRotation().length : 0)}<span><b data-count="${onRotation().length}">${onRotation().length}</b><small>meals on rotation</small></span></button>
+    <button class="st c-stock" data-tab="kitchen">${ring(pct / 100)}<span><b data-count="${pct}" data-suffix="%">${pct}%</b><small>of this week's food is in the house</small></span></button>
+    <button class="st c-shop" data-tab="list">${ring(Math.min(1, shop.items.length / 20))}<span><b>${money(cost)}</b><small>${shop.items.length} ${shop.items.length === 1 ? 'thing' : 'things'} left to buy</small></span></button>
+    <button class="st c-prot" data-tab="recipes">${ring(prot / 50)}<span><b data-count="${prot}" data-suffix="g">${prot}g</b><small>protein a plate this week</small></span></button>
+    <button class="st c-keep" data-goto-rot>${ring(onRotation().length ? 1 - due / onRotation().length : 0)}<span><b data-count="${onRotation().length}">${onRotation().length}</b><small>meals on rotation</small></span></button>
   </div>`;
 }
 // The three best dinners for the next open night, with the reasons drawn as bars.
@@ -557,7 +557,7 @@ function picks() {
   const when = open.i === 0 ? 'tonight' : open.i === 1 ? 'tomorrow' : wd(open, 'long');
   const [top, ...rest] = ranked;
   if (!top) return '';
-  return `<section class="picks"><header><p class="kicker">Best pick for ${when}</p></header>
+  return `<section class="picks"><header><span class="tag smart">SMART PICK</span><p class="kicker">Best for ${when}</p></header>
     <button class="pk-main" data-open="${top.r.id}"><span class="thumb">${pic(top.r)}</span><span class="pk-name">${esc(top.r.name)}<small>${top.r.oven ? `Wonder Oven, ${top.r.mins} min` : `Slow cooker, ${top.r.hours} hrs`} · ${money(costOf(top.r))} a serving</small></span>
       <span class="pk-score"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" class="ps-track"/><circle cx="30" cy="30" r="26" class="ps-arc" stroke-dasharray="${(top.f.score / 99 * 163.4).toFixed(1)} 163.4" transform="rotate(-90 30 30)"/></svg><b data-count="${top.f.score}">${top.f.score}</b><small>out of 99</small></span></button>
     ${reasons(top.r, top.f, left)}
@@ -643,12 +643,12 @@ function homeView() {
     <div class="hq-top">${g}<div class="panel">${body}</div></div>
     ${dayline(startAt, readyAt)}
   </section>
-  ${jobs.length ? `<p class="little jobs"><b>One job tonight.</b> ${jobs.map(x => esc(thawLine(x))).join(' ')}</p>` : ''}
+  ${jobs.length ? `<p class="little jobs alert"><span class="tag alert">TO DO</span><b>One job tonight.</b> ${jobs.map(x => esc(thawLine(x))).join(' ')}</p>` : ''}
   ${setupCard()}
 
   ${stats()}
 
-  <section class="board"><header><p class="kicker">This week</p><h2>${week().filter(d => state.plan[d.key]).length} of 7 nights planned</h2></header>
+  <section class="board"><header><span class="tag plan">PLAN</span><p class="kicker">This week</p><h2>${week().filter(d => state.plan[d.key]).length} of 7 nights planned</h2></header>
   ${weekBars()}
   ${history()}
   ${all.slice(0, 7).some(d => !state.plan[d.key]) ? `<button class="btn brass wide autopilot" data-autoplan="this"><span class="ap-icon" aria-hidden="true"></span>Autopilot the open nights</button>` : ''}
