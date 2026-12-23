@@ -3,8 +3,8 @@
 // Ingles prices are ESTIMATES: Ingles shows no prices online without an account, so each is the Walmart price marked up by a typical gap.
 // A receipt photo replaces either with the price actually paid, and after a few Ingles receipts the app sets the
 // remaining Ingles estimates from what those receipts show.
-export const PRICED = 'Nov 14';
-export const PRICED_ON = '2026-11-14';
+export const PRICED = 'Dec 23';
+export const PRICED_ON = '2026-12-23';
 
 export const SECTIONS = ['Meat', 'Produce', 'Cans and jars', 'Dairy and frozen', 'Grains', 'Staples'];
 
@@ -13,7 +13,7 @@ export const CATALOG = {
   chickenThighs:  ['Chicken thighs, boneless skinless', 'Meat', 10.98, 13.44, 'about 2.8 lb tray'],
   chickenBreast:  ['Chicken breasts, boneless skinless', 'Meat', 11.15, 13.73, 'about 5 lb family pack'],
   chuckRoast:     ['Chuck roast', 'Meat', 28.41, 32.48, 'about 3 lb'],
-  porkShoulder:   ['Pork shoulder, boneless', 'Meat', 14.85, 17.91, 'about 5 lb, the smallest they sell'],
+  porkShoulder:   ['Pork shoulder, boneless', 'Meat', 12.70, 15.32, 'about 5 lb, the smallest they sell'],
   stewMeat:       ['Beef stew meat', 'Meat', 17.43, 19.64, 'about 2 lb family pack'],
   groundTurkey:   ['Ground turkey, 93% lean', 'Meat', 5.56, 6.36, '1 lb pack'],
   porkTenderloin: ['Pork tenderloin, plain, not marinated', 'Meat', 8.57, 10.53, '2 pack, about 2.4 lb'],
@@ -28,10 +28,10 @@ export const CATALOG = {
   lime:          ['Lime', 'Produce', 0.25, 0.38, 'each'],
   orange:        ['Orange', 'Produce', 0.88, 1.00, 'each'],
   sweetPotatoes: ['Sweet potatoes', 'Produce', 2.88, 3.15, '3 lb bag'],
-  apples:        ['Apples', 'Produce', 3.26, 4.10, '3 lb bag'],
+  apples:        ['Apples', 'Produce', 3.98, 5.01, '3 lb bag'],
   spinach:       ['Baby spinach', 'Produce', 2.18, 3.29, '6 oz bag'],
   bananas:       ['Bananas', 'Produce', 1.20, 1.51, 'bunch of 6'],
-  bellPeppers:   ['Bell peppers', 'Produce', 2.97, 3.73, 'pack of 3'],
+  bellPeppers:   ['Bell peppers', 'Produce', 3.12, 3.92, 'pack of 3'],
 
   blackBeans:   ['Black beans, no salt added', 'Cans and jars', 0.92, 1.19, '15 oz can'],
   kidneyBeans:  ['Kidney beans, no salt added', 'Cans and jars', 0.92, 1.19, '15 oz can'],
@@ -53,11 +53,11 @@ export const CATALOG = {
   mozzarella:  ['Shredded mozzarella', 'Dairy and frozen', 1.97, 2.65, '8 oz'],
   frozenCorn:  ['Frozen corn', 'Dairy and frozen', 0.98, 1.43, '12 oz bag'],
   greenBeans:  ['Frozen green beans', 'Dairy and frozen', 0.98, 1.43, '12 oz bag'],
-  eggs:        ['Eggs', 'Dairy and frozen', 1.67, 2.03, 'dozen'],
-  milk:        ['Whole milk', 'Dairy and frozen', 2.26, 2.97, 'half gallon'],
+  eggs:        ['Eggs', 'Dairy and frozen', 1.97, 2.39, 'dozen'],
+  milk:        ['Whole milk', 'Dairy and frozen', 2.40, 3.15, 'half gallon'],
   cheddar:     ['Shredded cheddar', 'Dairy and frozen', 1.97, 2.65, '8 oz'],
   blueberries: ['Frozen blueberries', 'Dairy and frozen', 3.24, 4.14, '16 oz bag'],
-  broccoli:    ['Frozen broccoli', 'Dairy and frozen', 1.16, 1.67, '12 oz bag'],
+  broccoli:    ['Frozen broccoli', 'Dairy and frozen', 1.22, 1.76, '12 oz bag'],
 
   brownRice: ['Brown rice', 'Grains', 1.72, 2.36, 'bag'],
   pasta:     ['Whole wheat pasta', 'Grains', 1.74, 2.34, '16 oz box'],
@@ -66,10 +66,10 @@ export const CATALOG = {
   bread:     ['Sprouted whole grain bread, no added sugar', 'Grains', 7.53, 8.49, 'loaf, in the freezer case (Ezekiel 4:9)'],
   tortillas: ['Whole wheat tortillas, no added sugar', 'Grains', 2.67, 3.54, 'pack of 10'],
 
-  // Added Dec 9 2026 for the Wonder Oven recipes. These three prices are ESTIMATES until the next weekly price check.
-  salmon:      ['Salmon fillets, skinless, frozen', 'Meat', 13.97, 16.99, '2 lb bag, about 8 portions (thaw overnight)'],
-  drumsticks:  ['Chicken drumsticks', 'Meat', 6.48, 7.99, 'about 4.5 lb family pack'],
-  parmesan:    ['Grated parmesan', 'Dairy and frozen', 3.24, 4.29, '8 oz shaker'],
+  // Added Dec 9 2026 for the Wonder Oven recipes.
+  salmon:      ['Salmon portions, skinless, frozen', 'Meat', 21.94, 26.68, '2 lb bag (thaw overnight)'],
+  drumsticks:  ['Chicken drumsticks', 'Meat', 7.24, 8.93, 'about 4.5 lb family pack'],
+  parmesan:    ['Grated parmesan', 'Dairy and frozen', 3.18, 4.21, '8 oz shaker'],
 
   salt:        ['Salt', 'Staples', 1.92, 3.07, 'canister', true],
   pepper:      ['Black pepper', 'Staples', 3.58, 5.04, 'jar', true],
@@ -99,6 +99,7 @@ export const WM = {
   cheddar: '10452370', blueberries: '13252699', broccoli: '735585383',
   brownRice: '10898755', pasta: '45653171', lentils: '545884744', oats: '10315761', bread: '196260377', tortillas: '749959517',
   salt: '10448936', pepper: '44662573', oliveOil: '10315102', cumin: '985501095', chiliPowder: '157643393', oregano: '631368530', italian: '637648335',
+  salmon: '1469077193', drumsticks: '19400233', parmesan: '10315402',
   garlicPowder: '676979470', curry: '685605242', cinnamon: '533272737', bakingPowder: '16627955',
 };
 
@@ -584,7 +585,7 @@ export const OVEN = [
     little: 'Chop the chicken small and squash a potato with a fork. Lemon is mild once roasted.',
   },
   {
-    id: 'wo-salmon', oven: true, name: 'Dijon lemon salmon and broccoli', mode: 'Bake', temp: 400, mins: 18, gear: 'bake pan',
+    id: 'wo-salmon', oven: true, cues: [[6, "Push the broccoli to the sides and lay the salmon in the middle."]], name: 'Dijon lemon salmon and broccoli', mode: 'Bake', temp: 400, mins: 18, gear: 'bake pan',
     serves: 4, protein: 29, prep: 5, look: 'balsamic-chicken', thaw: 1,
     blurb: 'Dinner in under 25 minutes. The broccoli goes in first so both finish together.',
     ings: [['salmon', '4 portions, about 1.25 lb, thawed'], ['broccoli', '1 bag, frozen is fine'], ['dijon', '2 tbsp'], ['lemon', '1'],
@@ -595,7 +596,7 @@ export const OVEN = [
     little: 'Flake it with your fingers to feel for bones. Soft salmon and broccoli trees are easy finger food.',
   },
   {
-    id: 'wo-meatballs', oven: true, name: 'Turkey meatballs in marinara', mode: 'Bake', temp: 400, mins: 22, gear: 'bake pan and air fryer basket',
+    id: 'wo-meatballs', oven: true, cues: [[8, "Swap the two racks."], [16, "Tip the meatballs into the bake pan. Add the marinara and mozzarella."]], name: 'Turkey meatballs in marinara', mode: 'Bake', temp: 400, mins: 22, gear: 'bake pan and air fryer basket',
     serves: 6, protein: 36, prep: 10, look: 'chicken-marinara',
     blurb: 'Both racks at once, so it is one round. Leftovers make tomorrow easy.',
     ings: [['groundTurkey', '2 lb'], ['eggs', '1'], ['oats', '1/2 cup'], ['italian', '2 tsp'], ['salt', '1 tsp'], ['marinara', '1 jar'], ['mozzarella', '1 cup'], ['pasta', 'to serve']],
@@ -605,7 +606,7 @@ export const OVEN = [
     little: 'Cut each meatball into quarters. Soft and easy to pick up.',
   },
   {
-    id: 'wo-fajitas', oven: true, name: 'Sheet pan chicken fajitas', mode: 'Roast', temp: 425, mins: 20, gear: 'bake pan',
+    id: 'wo-fajitas', oven: true, cues: [[10, "Stir the chicken and peppers."], [19, "Warm the tortillas on the rack for the last minute."]], name: 'Sheet pan chicken fajitas', mode: 'Roast', temp: 425, mins: 20, gear: 'bake pan',
     serves: 4, protein: 38, prep: 10, look: 'fajita-bowls',
     blurb: 'Taco night with no stovetop. Everything roasts together on one pan.',
     ings: [['chickenBreast', '1.5 lb, in thin strips'], ['bellPeppers', '3, sliced'], ['onion', '1, sliced'], ['oliveOil', '2 tbsp'],
@@ -627,7 +628,7 @@ export const OVEN = [
     little: 'Slice the pork thin and chop it small. Mash the sweet potato.',
   },
   {
-    id: 'wo-drumsticks', oven: true, name: 'Crispy garlic drumsticks and green beans', mode: 'Air fry', temp: 400, mins: 26, gear: 'air fryer basket and bake pan',
+    id: 'wo-drumsticks', oven: true, cues: [[12, "Turn the drumsticks. Put the green beans on the lower rack."]], name: 'Crispy garlic drumsticks and green beans', mode: 'Air fry', temp: 400, mins: 26, gear: 'air fryer basket and bake pan',
     serves: 4, protein: 30, prep: 5, look: 'turkey-breast',
     blurb: 'Crispy skin with no breading. The cheapest chicken there is.',
     ings: [['drumsticks', '8, about 2.5 lb'], ['greenBeans', '1 bag, frozen'], ['oliveOil', '2 tbsp'], ['garlicPowder', '1 tsp'],
@@ -638,7 +639,7 @@ export const OVEN = [
     little: 'Pull the meat off the bone and chop it. Skip the crispy skin for him.',
   },
   {
-    id: 'wo-stuffed-peppers', oven: true, name: 'Turkey taco stuffed peppers', mode: 'Bake', temp: 375, mins: 40, gear: 'bake pan',
+    id: 'wo-stuffed-peppers', oven: true, cues: [[35, "Spoon on the rest of the salsa and the cheese."]], name: 'Turkey taco stuffed peppers', mode: 'Bake', temp: 375, mins: 40, gear: 'bake pan',
     serves: 4, protein: 33, prep: 10, look: 'turkey-taco',
     blurb: 'The filling goes in raw, so there is nothing to brown first.',
     ings: [['bellPeppers', '3, halved and seeded'], ['groundTurkey', '1 lb'], ['blackBeans', '1 can, drained'], ['salsa', '1 cup'],
@@ -660,7 +661,7 @@ export const OVEN = [
     little: 'Shred or chop the chicken fine. Roasted carrot sticks are soft enough to hold and gum.',
   },
   {
-    id: 'wo-pork-chops', oven: true, name: 'Dijon pork chops with roasted apples', mode: 'Air fry', temp: 400, mins: 14, gear: 'bake pan',
+    id: 'wo-pork-chops', oven: true, cues: [[7, "Turn the chops."]], name: 'Dijon pork chops with roasted apples', mode: 'Air fry', temp: 400, mins: 14, gear: 'bake pan',
     serves: 4, protein: 34, prep: 8, look: 'pork-apples', thaw: 2,
     blurb: 'Cut four chops off the pork loin and freeze the rest. The apples are the only sweetness.',
     ings: [['porkLoin', '4 chops about 1 inch thick, cut from the roast'], ['apples', '2, sliced'], ['dijon', '1 tbsp'], ['oliveOil', '1 tbsp'],
@@ -671,7 +672,7 @@ export const OVEN = [
     little: 'Slice the pork very thin and chop it. The apples are soft enough to mash.',
   },
   {
-    id: 'wo-turkey-burgers', oven: true, name: 'Turkey burgers and sweet potato fries', mode: 'Air fry', temp: 400, mins: 28, gear: 'air fryer basket and bake pan',
+    id: 'wo-turkey-burgers', oven: true, cues: [[12, "Put the burgers in on the lower rack."], [20, "Turn the burgers."], [26, "Put the cheese on the burgers."]], name: 'Turkey burgers and sweet potato fries', mode: 'Air fry', temp: 400, mins: 28, gear: 'air fryer basket and bake pan',
     serves: 4, protein: 32, prep: 10, look: 'turkey-patties',
     blurb: 'Burger night with no bun and no ketchup needed. Fries and burgers cook on the two racks together.',
     ings: [['groundTurkey', '1.5 lb'], ['sweetPotatoes', '1.5 lb, in fries'], ['garlicPowder', '1 tsp'], ['oliveOil', '1 tbsp'],
@@ -682,7 +683,7 @@ export const OVEN = [
     little: 'Chop a patty small. Cut the fries into short soft pieces and let them cool.',
   },
   {
-    id: 'wo-chili-lime-bowls', oven: true, name: 'Chili lime chicken and broccoli bowls', mode: 'Roast', temp: 425, mins: 20, gear: 'bake pan',
+    id: 'wo-chili-lime-bowls', oven: true, cues: [[10, "Stir the chicken and broccoli."]], name: 'Chili lime chicken and broccoli bowls', mode: 'Roast', temp: 425, mins: 20, gear: 'bake pan',
     serves: 4, protein: 34, prep: 7, look: 'burrito-bowl',
     blurb: 'Roasted chicken bites and charred broccoli over rice. Mild enough for Cason.',
     ings: [['chickenThighs', '1.5 lb, in bite-size pieces'], ['broccoli', '1 bag, frozen is fine'], ['lime', '2'], ['chiliPowder', '1 tsp'],
@@ -699,14 +700,14 @@ export const OVEN = [
     prep: 8, look: 'egg-cups',
     blurb: 'Made in the bake pan and cut into squares. Faster than filling a muffin tin.',
     ings: [['eggs', '8'], ['milk', '1/3 cup'], ['spinach', '1 handful, chopped fine'], ['bellPeppers', '1, diced very small'], ['cheddar', '1/2 cup'], ['oliveOil', 'for the pan']],
-    steps: ['Heat the Wonder Oven on Bake at 350°F. Oil the bake pan well, or line it with parchment.',
+    steps: ['Heat the Wonder Oven on Bake at 350°F. Oil the bake pan well. No parchment: this oven\'s manual forbids any paper inside it.',
             'Whisk the eggs and milk. Stir in the spinach, pepper and cheese and pour it into the pan.',
             'Bake 20 to 24 minutes, until the middle is firm. Cool, then cut into 12 squares.'],
     keeps: 'Fridge 4 days. Freezer 2 months.',
     little: 'Warm a square 3 minutes on Reheat at 325°F and cut it into strips.',
   },
   {
-    id: 'wo-nuggets', oven: true, kind: 'snack', name: 'Parmesan chicken nuggets', method: 'Wonder Oven: Air fry, 400°F, 12 minutes', makes: 'about 30 nuggets',
+    id: 'wo-nuggets', oven: true, cues: [[6, "Turn the nuggets."]], kind: 'snack', name: 'Parmesan chicken nuggets', method: 'Wonder Oven: Air fry, 400°F, 12 minutes', makes: 'about 30 nuggets',
     prep: 10, look: 'turkey-meatballs', thaw: 1,
     blurb: 'Real chicken, no breading mix. Freeze them and reheat a few at a time.',
     ings: [['chickenBreast', '1 lb, in 1 inch pieces'], ['eggs', '1'], ['parmesan', '1/2 cup'], ['oats', '1/2 cup, blended fine'], ['garlicPowder', '1/2 tsp'], ['oliveOil', 'a spray or brush']],
@@ -730,3 +731,29 @@ export const OVEN = [
 ];
 for (const r of OVEN) if (!r.kind) r.hours = Math.round((r.mins + 5) / 60 * 100) / 100;
 RECIPES.push(...OVEN);
+
+// Sides for the Wonder Oven, made to go with a slow cooker dinner: the pot holds the main dish while the oven does the
+// vegetable, and both finish together. Same shape as a recipe. Times follow the dinners above that use the same food.
+export const SIDES = [
+  { id: 'side-broccoli', side: true, oven: true, name: 'Roasted broccoli', mode: 'Air fry', temp: 400, mins: 14, prep: 3, gear: 'air fryer basket', serves: 4, protein: 3, cues: [[7, 'Shake or stir the broccoli.']],
+    ings: [['broccoli', '1 bag, frozen is fine'], ['oliveOil', '1 tbsp'], ['garlicPowder', '1/2 tsp'], ['salt', '1/4 tsp']],
+    steps: ['Heat the Wonder Oven on Air fry at 400°F.', 'Toss the broccoli with the oil, garlic powder and salt in the basket.', 'Air fry 12 to 15 minutes, shaking it halfway, until the edges brown.'], little: 'Soft little trees he can hold. Trim off any crisp ends.' },
+  { id: 'side-green-beans', side: true, oven: true, name: 'Garlic green beans', mode: 'Air fry', temp: 400, mins: 13, prep: 3, gear: 'air fryer basket', serves: 4, protein: 2, cues: [[6, 'Shake the green beans.']],
+    ings: [['greenBeans', '1 bag, frozen'], ['oliveOil', '1 tbsp'], ['garlicPowder', '1/2 tsp'], ['salt', '1/4 tsp']],
+    steps: ['Heat the Wonder Oven on Air fry at 400°F.', 'Toss the green beans with the oil, garlic powder and salt in the basket.', 'Air fry 12 to 14 minutes, shaking once, until tender with brown spots.'], little: 'Cut into short pieces.' },
+  { id: 'side-sweet-potato', side: true, oven: true, name: 'Sweet potato fries', mode: 'Air fry', temp: 400, mins: 25, prep: 8, gear: 'air fryer basket', serves: 4, protein: 2, cues: [[12, 'Turn the fries.']],
+    ings: [['sweetPotatoes', '1.5 lb, in fries'], ['oliveOil', '1 tbsp'], ['salt', '1/4 tsp']],
+    steps: ['Heat the Wonder Oven on Air fry at 400°F.', 'Toss the fries with the oil and salt in the basket, in as thin a layer as you can.', 'Air fry 24 to 26 minutes, turning them halfway, until soft inside and brown at the edges.'], little: 'Short soft pieces, cooled. They should squash easily.' },
+  { id: 'side-carrots', side: true, oven: true, name: 'Roasted carrots', mode: 'Roast', temp: 400, mins: 25, prep: 6, gear: 'bake pan', serves: 4, protein: 1, cues: [[12, 'Stir the carrots.']],
+    ings: [['carrots', '1 lb, in thin sticks'], ['oliveOil', '1 tbsp'], ['italian', '1/2 tsp'], ['salt', '1/4 tsp']],
+    steps: ['Heat the Wonder Oven on Roast at 400°F.', 'Toss the carrots with the oil, Italian seasoning and salt in the bake pan.', 'Roast 22 to 26 minutes, stirring once, until a fork slides in.'], little: 'Roast them until they squash between two fingers, then cut small.' },
+  { id: 'side-potatoes', side: true, oven: true, name: 'Crispy baby potatoes', mode: 'Roast', temp: 400, mins: 30, prep: 5, gear: 'bake pan', serves: 4, protein: 3, cues: [[15, 'Turn the potatoes.']],
+    ings: [['potatoes', '1 lb, halved'], ['oliveOil', '2 tbsp'], ['garlicPowder', '1/2 tsp'], ['salt', '1/2 tsp']],
+    steps: ['Heat the Wonder Oven on Roast at 400°F.', 'Toss the potatoes with the oil, garlic powder and salt in the bake pan, cut side down.', 'Roast 28 to 32 minutes, turning once, until brown and tender.'], little: 'Squash one with a fork and leave the skin behind.' },
+  { id: 'side-peppers', side: true, oven: true, name: 'Roasted peppers and onion', mode: 'Roast', temp: 425, mins: 20, prep: 6, gear: 'bake pan', serves: 4, protein: 1, cues: [[10, 'Stir the peppers.']],
+    ings: [['bellPeppers', '3, sliced'], ['onion', '1, sliced'], ['oliveOil', '1 tbsp'], ['salt', '1/4 tsp']],
+    steps: ['Heat the Wonder Oven on Roast at 425°F.', 'Toss the peppers and onion with the oil and salt in the bake pan.', 'Roast 18 to 22 minutes, stirring once, until soft with dark edges.'], little: 'Chop the soft pepper small.' },
+  { id: 'side-apples', side: true, oven: true, name: 'Warm cinnamon apples', mode: 'Bake', temp: 375, mins: 18, prep: 5, gear: 'bake pan', serves: 4, protein: 0, cues: [[9, 'Stir the apples.']],
+    ings: [['apples', '3, sliced'], ['cinnamon', '1/2 tsp']],
+    steps: ['Heat the Wonder Oven on Bake at 375°F.', 'Toss the apples with the cinnamon and 2 tablespoons of water in the bake pan.', 'Bake 16 to 20 minutes, stirring once, until soft.'], little: 'Soft enough to mash with a fork.' },
+];

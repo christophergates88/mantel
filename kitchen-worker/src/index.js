@@ -73,8 +73,8 @@ async function nudge(env, code, msg) {
   if (live.length !== subs.length) await env.SIMMER_KV.put(`push:${code}`, JSON.stringify(live));
   return out;
 }
-// Every 15 minutes: send each kitchen the nudges that have come due. The phones work out the nudges (morning plan,
-// start the pot, dinner is ready, thaw tonight) and keep them in the kitchen document with the moment each is due.
+// Every minute (an oven dinner cooks in half an hour, so 15 minutes late is too late): send each kitchen the nudges
+// that have come due. The phones work out the nudges (morning plan, start, turn or stir, dinner is ready, thaw tonight) and keep them in the kitchen document with the moment each is due.
 async function tick(env) {
   if (!env.SIMMER_KV) return;
   const now = Date.now();
@@ -412,7 +412,7 @@ const RULES = `House rules, all of them required:
 - Use an id from the ingredient list whenever the food matches, even loosely (frozen green beans = greenBeans). Only invent a new ingredient when nothing on the list fits.`;
 
 const OVEN_MODES = ['Air fry', 'Bake', 'Roast', 'Toast', 'Broil', 'Reheat'];
-const OVEN_FACTS = `The oven is an Our Place Wonder Oven (standard size): a countertop toaster oven and air fryer with three dials (mode: Air fry, Bake, Roast, Toast, Broil or Reheat; temperature 200 to 450°F; a timer up to 60 minutes), two rack levels, one bake pan about the size of a quarter sheet pan, one air fryer basket and a wire rack. It heats in about 4 minutes. Its steam cup adds water through the top once it is hot, which keeps lean meat juicy (use it for chicken breast, pork and roasts, not when the food should be crispy). Its dials are not exact, so every recipe ends at a safe internal temperature checked with a thermometer.`;
+const OVEN_FACTS = `The oven is an Our Place Wonder Oven (standard size): a countertop toaster oven and air fryer with three dials (mode: Air fry, Bake, Roast, Toast, Broil or Reheat; temperature 200 to 450°F; a timer up to 60 minutes), two rack levels, one bake pan about the size of a quarter sheet pan, one air fryer basket and a wire rack. It heats in about 4 minutes. Its steam inlet takes at most 2 teaspoons of water, poured in once it is hot, which keeps lean meat juicy (use it for chicken breast, pork and roasts, not when the food should be crispy). Its manual forbids parchment, baking paper, paper cups, and plastic or silicone inside it: never call for them, oil the pan instead. Its dials are not exact, so every recipe ends at a safe internal temperature checked with a thermometer.`;
 
 function ovenIdeaPrompt(kind, catalog, have, avoid, loved, looks) {
   const dinner = kind === 'dinner';
@@ -437,7 +437,7 @@ They already have these recipes, so write something clearly different: ${avoid.j
 For each recipe pick "look": the id of the existing dish it would most resemble on a plate, from: ${looks.map(l => `${l.id} (${l.name})`).join(', ')}.
 
 Reply with ONLY this JSON, no other words:
-{"recipes":[{${dinner ? '' : '"kind":"breakfast | snack",'}"name":"","blurb":"one or two short sentences on why it is good","prep":8,"mode":"Air fry | Bake | Roast | Toast | Broil","temp":400,"mins":25,"steam":false,"gear":"bake pan",${dinner ? '"serves":4,"protein":30' : '"makes":"12 squares","keeps":"Fridge 4 days. Freezer 2 months."'},"ings":[{"id":"catalog id or null","name":"plain ingredient name","amount":"how much goes in, e.g. 2 lb or 1 can, drained","packs":1,"section":"Meat | Produce | Cans and jars | Dairy and frozen | Grains","buy":"the package you buy, e.g. 15 oz can","walmart":1.25,"ingles":1.59}],"steps":["2 to 4 short steps: heat it on the mode and temperature, what goes where, how long, and the temperature it must reach"],"little":"one sentence on how to serve it to the toddler","look":""}]}
+{"recipes":[{${dinner ? '' : '"kind":"breakfast | snack",'}"name":"","blurb":"one or two short sentences on why it is good","prep":8,"mode":"Air fry | Bake | Roast | Toast | Broil","temp":400,"mins":25,"steam":false,"gear":"bake pan",${dinner ? '"serves":4,"protein":30' : '"makes":"12 squares","keeps":"Fridge 4 days. Freezer 2 months."'},"ings":[{"id":"catalog id or null","name":"plain ingredient name","amount":"how much goes in, e.g. 2 lb or 1 can, drained","packs":1,"section":"Meat | Produce | Cans and jars | Dairy and frozen | Grains","buy":"the package you buy, e.g. 15 oz can","walmart":1.25,"ingles":1.59}],"steps":["2 to 4 short steps: heat it on the mode and temperature, what goes where, how long, and the temperature it must reach"],"cues":[[12,"what to do that many minutes in, only if something has to be turned, stirred, added or topped partway"]],"little":"one sentence on how to serve it to the toddler","look":""}]}
 "walmart" and "ingles" are typical US dollar prices for that package (Ingles runs a little higher). "packs" is how many packages the recipe needs. "prep" is the hands-on minutes before it cooks. "mins" is the cooking time on the dial.`;
 }
 
@@ -512,7 +512,9 @@ function cleanRecipes(list, { byId, looks, kind, taken, strict, oven = false }) 
     taken.add(name.toLowerCase());
     const sugary = ings.some(g => !g.id && sweet.test(g.name)) || sweet.test(name);
     if (strict && sugary) continue; // breaks the no-sugar rule
-    const base = { kind: k, name, blurb: str(r.blurb, 200), ings, steps, little: str(r.little, 200) || 'Cut small and let it cool.', look: lookIds.has(r.look) ? r.look : looks[0].id, prep: Math.round(num(r.prep, 2, 90, 10)) };
+    // What has to happen partway through the oven time (turn, stir, add), so the phone can say so at the right minute.
+    const cues = ovenOne ? (Array.isArray(r.cues) ? r.cues : []).filter(c => Array.isArray(c) && Number(c[0]) > 0 && Number(c[0]) < dials.mins && str(c[1], 120)).slice(0, 3).map(c => [Math.round(Number(c[0])), str(c[1], 120)]).sort((a, b) => a[0] - b[0]) : [];
+    const base = { kind: k, name, blurb: str(r.blurb, 200), ings, steps, little: str(r.little, 200) || 'Cut small and let it cool.', look: lookIds.has(r.look) ? r.look : looks[0].id, prep: Math.round(num(r.prep, 2, 90, 10)), ...(cues.length ? { cues } : {}) };
     if (!strict) base.note = str(r.note, 200) || (sugary ? 'This one has added sugar in it, which the house rule leaves out.' : '');
     recipes.push(k === 'dinner'
       ? { ...base, ...dials, hours: ovenOne ? Math.round((dials.mins + 5) / 60 * 100) / 100 : Math.round(num(r.hours, strict ? 4 : 2, strict ? 10 : 12, 6)), serves: Math.round(num(r.serves, 2, 12, 6)), protein: Math.round(num(r.protein, 5, 70, 30)) }
@@ -576,7 +578,7 @@ ${catalog.map(c => `${c.id} = ${c.name}`).join('\n')}
 For "look" pick the id of the existing dish it would most resemble on a plate, from: ${looks.map(l => `${l.id} (${l.name})`).join(', ')}.
 
 Reply with ONLY this JSON, no other words:
-{"recipes":[{"kind":"dinner | breakfast | snack","cooker":"slow | oven","name":"","blurb":"one short sentence describing it","prep":10,"hours":6,"mode":"oven only","temp":400,"mins":25,"steam":false,"gear":"oven only","serves":6,"protein":30,"method":"breakfast or snack only, e.g. Oven, 350°F, 20 minutes","makes":"breakfast or snack only, e.g. 12 muffins","keeps":"breakfast or snack only, e.g. Fridge 4 days. Freezer 2 months.","ings":[{"id":"catalog id or null","name":"plain ingredient name","amount":"how much goes in","packs":1,"section":"Meat | Produce | Cans and jars | Dairy and frozen | Grains","buy":"the package you buy, e.g. 15 oz can","walmart":1.25,"ingles":1.59}],"steps":[""],"little":"one sentence on how to serve it to a toddler","note":"","look":""}]}
+{"recipes":[{"kind":"dinner | breakfast | snack","cooker":"slow | oven","name":"","blurb":"one short sentence describing it","prep":10,"hours":6,"mode":"oven only","temp":400,"mins":25,"steam":false,"gear":"oven only","serves":6,"protein":30,"method":"breakfast or snack only, e.g. Oven, 350°F, 20 minutes","makes":"breakfast or snack only, e.g. 12 muffins","keeps":"breakfast or snack only, e.g. Fridge 4 days. Freezer 2 months.","ings":[{"id":"catalog id or null","name":"plain ingredient name","amount":"how much goes in","packs":1,"section":"Meat | Produce | Cans and jars | Dairy and frozen | Grains","buy":"the package you buy, e.g. 15 oz can","walmart":1.25,"ingles":1.59}],"steps":[""],"cues":[[12,"oven recipes only: what to do that many minutes in, if the recipe has something turned, stirred, added or topped partway"]],"little":"one sentence on how to serve it to a toddler","note":"","look":""}]}
 "walmart" and "ingles" are typical US dollar prices for that package (Ingles runs a little higher).`;
 
 async function ownRecipe(request, env, json) {

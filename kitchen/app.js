@@ -1,9 +1,9 @@
 // Simmer: a slow cooker kitchen for one household. Kept on the phone, and shared between the family's phones.
 // The page's other files are loaded with the same version stamp as this one, so a phone never mixes old and new.
 const V = new URL(import.meta.url).search;
-const { CATALOG, RECIPES, SECTIONS, PRICED, PRICED_ON, WM, SIZE } = await import('./data.js' + V);
+const { CATALOG, RECIPES, SECTIONS, PRICED, PRICED_ON, WM, SIZE, SIDES } = await import('./data.js' + V);
 const { READER_URL } = await import('./config.js' + V);
-const { dish, dish3d, LOOKS } = await import('./art.js' + V);
+const { dish, food, clipOf, LOOKS, ICON } = await import('./art.js' + V);
 
 const KEY = 'simmer.v2';
 const API = READER_URL.replace(/\/$/, '');
@@ -17,11 +17,12 @@ const allDinners = () => RECIPES.filter(r => !r.kind && !r.idea);
 const dinners = (oven = false) => allDinners().filter(r => !!r.oven === oven);
 const vessel = r => (r && r.oven ? 'oven' : 'pot');
 const ovenSet = r => `${r.mode}, ${r.temp}°F, ${r.mins} minutes${r.steam ? ', with steam' : ''}`;
-// A dish shows the family's own photo when they have taken one, otherwise the drawing.
-const pic = r => state.photos?.[r.id] && API && !r.idea
-  ? `<img class="dish" src="${API}/photo/${state.house}/${r.id}?v=${state.photos[r.id]}" alt="Photo of ${esc(r.name)}" loading="lazy">`
-  : dish(r.id, r.name, r.look, !!r.oven);
-const pic3 = r => state.photos?.[r.id] && API && !r.idea ? pic(r) : dish3d(r.id, r.name, r.look, !!r.oven);
+const sideOf = id => SIDES.find(x => x.id === id);
+const any = id => recipe(id) || sideOf(id);
+// A dish shows the family's own photo when they have taken one, otherwise its rendered picture.
+const pic = (r, big = false) => state.photos?.[r.id] && API && !r.idea
+  ? `<img class="dish own" src="${API}/photo/${state.house}/${r.id}?v=${state.photos[r.id]}" alt="" ${big ? '' : 'loading="lazy"'}>`
+  : dish(r.id, r.look, !!r.oven, big);
 const KID = 'Cason';
 // ---------------------------------------------------------------- motion
 // Movement that says what just happened: a new screen slides in, nights that were just planned glow, steam rises
@@ -30,18 +31,15 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let enterTimer;
 let lastTab = 'home';
 const TAB_ORDER = ['home', 'recipes', 'oven', 'kitchen', 'list'];
-// Panels further down rise in as they scroll into view.
-const seen = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); countUp(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
+const seen = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' }) : null;
 function enter() {
   const v = document.querySelector('#view'); if (!v || calm()) return;
   const dir = TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(lastTab); lastTab = tab;
   v.classList.remove('enter', 'from-r', 'from-l'); void v.offsetWidth; v.classList.add('enter'); if (dir) v.classList.add(dir > 0 ? 'from-r' : 'from-l');
   countUp(v);
-  if (seen) v.querySelectorAll(':scope > section, :scope > .stats, :scope > .shelf, :scope > .days, :scope > .snap, :scope > .verdict, :scope > table').forEach(el => {
-    if (el.getBoundingClientRect().top > innerHeight * 0.9) { el.classList.add('rv'); seen.observe(el); } });
-  // Recipe cards below the fold rise in one by one as they scroll into view.
-  if (seen) v.querySelectorAll('.cards > li').forEach(li => { if (li.getBoundingClientRect().top > innerHeight * 0.92) { li.classList.add('rv2'); seen.observe(li); } });
-  clearTimeout(enterTimer); enterTimer = setTimeout(() => v.classList.remove('enter'), 1300);
+  // Dishes further down are set on the table as they scroll into view.
+  if (seen) v.querySelectorAll('.cards > li').forEach(li => { if (li.getBoundingClientRect().top > innerHeight * 0.92) { li.classList.add('rv'); seen.observe(li); } });
+  clearTimeout(enterTimer); enterTimer = setTimeout(() => v.classList.remove('enter'), 900);
 }
 // Numbers marked data-count run up from zero to their value.
 function countUp(root) {
@@ -66,6 +64,7 @@ const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^
 
 const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const today = () => dayKey(new Date());
+const addDays = (key, n) => { const d = new Date(key + 'T12:00:00'); d.setDate(d.getDate() + n); return dayKey(d); };
 // The next two weeks, starting today. Most of the app looks at the first seven days; the planner can look at both weeks.
 function days(n = 14) {
   const out = [];
@@ -85,7 +84,7 @@ function dinnerAt() {
 
 // ---------------------------------------------------------------- state
 
-const SHARED = ['have', 'extra', 'plan', 'prep', 'stash', 'packs', 'prices', 'dinner', 'cooking', 'mine', 'items', 'rot', 'rate', 'kid', 'notes', 'last', 'log', 'low', 'photos', 'left', 'todo', 'acts', 'alerts', 'thaws', 'brief', 'briefs', 'nudges', 'updatedAt'];
+const SHARED = ['have', 'extra', 'plan', 'prep', 'stash', 'packs', 'prices', 'dinner', 'cooking', 'mine', 'items', 'rot', 'rate', 'kid', 'notes', 'last', 'log', 'low', 'photos', 'left', 'todo', 'acts', 'alerts', 'thaws', 'brief', 'briefs', 'nudges', 'sides', 'sidecook', 'sizes', 'people', 'fridge', 'hot', 'updatedAt'];
 function newCode() {
   const a = new Uint8Array(20); crypto.getRandomValues(a);
   return [...a].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
@@ -93,7 +92,7 @@ function newCode() {
 function fresh() {
   const have = {};
   for (const id in CATALOG) if (CATALOG[id][5]) have[id] = true; // the spice shelf starts stocked
-  return { have, extra: [], plan: {}, prep: [], stash: {}, packs: {}, mine: [], items: {}, rot: {}, rate: {}, kid: {}, notes: {}, last: null, log: [], low: {}, left: {}, todo: [], acts: [], photos: {}, alerts: {}, thaws: {}, brief: '07:00', briefs: {}, nudges: [], prices: {}, dinner: '17:30', cooking: null, house: newCode(), updatedAt: 0 };
+  return { have, extra: [], plan: {}, prep: [], stash: {}, packs: {}, mine: [], items: {}, rot: {}, rate: {}, kid: {}, notes: {}, last: null, log: [], low: {}, left: {}, todo: [], acts: [], photos: {}, alerts: {}, thaws: {}, brief: '07:00', briefs: {}, nudges: [], prices: {}, dinner: '17:30', cooking: null, sides: {}, sidecook: null, sizes: {}, people: 0, fridge: {}, hot: {}, house: newCode(), updatedAt: 0 };
 }
 function load() {
   try {
@@ -125,7 +124,7 @@ function hydrate() {
   for (const it of ideas) if (ok(it.recipe)) RECIPES.push({ ...it.recipe, idea: true });
 }
 function tidy() {
-  for (const k of ['plan', 'stash', 'packs', 'items', 'rot', 'rate', 'kid', 'notes', 'low', 'photos', 'briefs', 'left', 'alerts', 'thaws', 'prices', 'have']) if (!state[k] || typeof state[k] !== 'object' || Array.isArray(state[k])) state[k] = {};
+  for (const k of ['plan', 'stash', 'packs', 'items', 'rot', 'rate', 'kid', 'notes', 'low', 'photos', 'briefs', 'left', 'alerts', 'thaws', 'prices', 'have', 'sides', 'sizes', 'fridge', 'hot']) if (!state[k] || typeof state[k] !== 'object' || Array.isArray(state[k])) state[k] = {};
   state.extra = (Array.isArray(state.extra) ? state.extra : []).filter(t => typeof t === 'string');
   state.acts = (Array.isArray(state.acts) ? state.acts : []).filter(a => a && Number.isFinite(a.t) && typeof a.m === 'string').sort((a, b) => a.t - b.t).slice(-40);
   if (!Array.isArray(state.mine)) state.mine = [];
@@ -141,6 +140,12 @@ function tidy() {
   for (const k of Object.keys(state.photos)) state.photos[k] = Number(state.photos[k]) || 0;
   for (const id of Object.keys(state.stash)) if (!/^\d{4}-\d\d-\d\d$/.test(String(state.stash[id]))) delete state.stash[id];
   if (state.cooking && (!Number.isFinite(state.cooking.start) || dayKey(new Date(state.cooking.start)) < today())) state.cooking = null; // yesterday's pot is over
+  const sc = state.sidecook; if (sc && (!sideOf(sc.id) || !Number.isFinite(sc.start) || Date.now() - sc.start > 4 * 36e5)) state.sidecook = null;
+  // A side goes with a slow cooker dinner: it leaves with the night, or when the night is given to something else.
+  for (const k of Object.keys(state.sides)) { const r = real(state.plan[k]); if (k < today() || !sideOf(state.sides[k]) || !r || r.oven) delete state.sides[k]; }
+  for (const [k, n] of Object.entries(state.sizes)) if (![0.5, 1.5].includes(n)) delete state.sizes[k];
+  for (const [k, f] of Object.entries(state.fridge)) if (!f || !/^\d{4}-\d\d-\d\d$/.test(String(f.day)) || !(f.n > 0) || f.day < addDays(today(), -6)) delete state.fridge[k];
+  if (!(state.people >= 1 && state.people <= 12)) state.people = 0;
 }
 tidy();
 
@@ -169,7 +174,7 @@ const keepBase = doc => {
   try { localStorage.setItem('simmer.base', text); } catch { /* no room: sharing still works */ }
 };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const WHOLE = ['cooking', 'last', 'dinner', 'brief']; // settings that change as one piece
+const WHOLE = ['cooking', 'last', 'dinner', 'brief', 'sidecook', 'people']; // settings that change as one piece
 function combine(mine, base, theirs) {
   const out = {};
   for (const k of SHARED) {
@@ -272,6 +277,53 @@ let tab = 'home';
 let filter = 'all';
 let canWrite = false; // the recipe writer is only offered once the server says it is switched on
 
+// ---------------------------------------------------------------- cooking times
+
+const MIN = 60000, HOUR = 36e5;
+// Slow cooker on high: Crock-Pot's own figures are 8 hours on low = 4 on high, 9 = 5, 7 = 3. Shorter cooks take about half.
+// Roasts that are done at 145°F after 3 or 4 hours on low are not offered on high, where they would overshoot.
+const highHours = r => (!r || r.oven || r.kind || !(r.hours >= 5) ? 0 : r.hours >= 8 ? r.hours - 4 : Math.max(3, Math.ceil(r.hours) / 2));
+const onHigh = r => !!state.hot[r.id] && highHours(r) > 0;
+const hrs = n => `${n} ${n === 1 ? 'hour' : 'hours'}`;
+// From the food going in to dinner being ready.
+const cookMs = (r, high = onHigh(r)) => (r.oven && r.mins ? r.mins * MIN : (high && highHours(r) ? highHours(r) : r.hours) * HOUR);
+// From starting on it to dinner being ready. The oven heats while the food is being got ready, so the longer of the two counts.
+const leadMs = (r, high = onHigh(r)) => (r.oven && r.mins ? cookMs(r) + Math.max(5, r.prep || 5) * MIN : cookMs(r, high));
+const cookEnd = c => c.start + cookMs(any(c.id), !!c.high);
+// What has to happen partway through the oven time. A family recipe without its own times gets one at the halfway point.
+const cuesOf = r => (!r.oven || !r.mins ? [] : Array.isArray(r.cues) && r.cues.length ? r.cues.filter(c => c[0] < r.mins)
+  : /\b(turn|flip|stir|shake|toss|swap)\w*\b[^.]*\b(half|once|over|partway)/i.test((r.steps || []).join(' ')) ? [[Math.round(r.mins / 2), 'Turn or stir it.']] : []);
+const sideCooking = () => (state.sidecook && sideOf(state.sidecook.id) ? state.sidecook : null);
+const sideTonight = () => sideOf(sideCooking()?.id || state.sides[today()]);
+// Everything in the oven right now, with what happens next in each.
+const ovensOn = () => [cookingNow(), sideCooking()].filter(Boolean).map(c => ({ c, r: any(c.id) })).filter(x => x.r.oven && x.r.mins);
+const eventsOf = ({ c, r }) => [...cuesOf(r).map(([m, t]) => ({ at: c.start + m * MIN, t, key: `${c.start}:${m}`, r })), { at: cookEnd(c), t: r.side ? `Take the ${soft(r.name)} out.` : `Check the ${soft(r.name)}. It should be done.`, key: `${c.start}:end`, end: true, r }];
+
+// How much this family eats in a night, counting a toddler as half. Used for batch sizes and leftovers.
+const eats = () => state.people || 2.5;
+const size = r => (r.kind || r.side ? 1 : state.sizes[r.id] || 1);
+const servings = r => Math.max(1, Math.round((r.serves || 4) * size(r)));
+const over = r => Math.max(0, servings(r) - eats()); // servings left once everyone has eaten
+const FRACTIONS = [[0, ''], [0.25, '1/4'], [1 / 3, '1/3'], [0.5, '1/2'], [2 / 3, '2/3'], [0.75, '3/4'], [1, '']];
+// "2 cans, drained" at half is "1 can, drained"; "3 lb" at one and a half is "4.5 lb".
+function resize(text, k) {
+  if (k === 1) return text;
+  return String(text).replace(/(\d+ \d\/\d|\d+\/\d|\d+(?:\.\d+)?)(?!\s*(?:-?inch|°|\/))(\s+(?:to )?)?(lb|cans?|cups?|cloves?|jars?|bags?|slices?)?\b/g, (whole, num, gap, unit) => {
+    const n = num.split(' ').reduce((t, p) => t + (p.includes('/') ? p.split('/')[0] / p.split('/')[1] : +p), 0) * k;
+    if (unit === 'lb') return `${Math.round(n * 10) / 10}${gap || ' '}lb`;
+    let base = Math.floor(n + 1e-9); const near = FRACTIONS.reduce((a, b) => (Math.abs(b[0] - (n - base)) < Math.abs(a[0] - (n - base)) ? b : a)); if (near[0] === 1) base++;
+    const said = `${base || (near[1] ? '' : '0')}${base && near[1] ? ' ' : ''}${near[1]}`;
+    return `${said}${gap || ''}${unit ? unit.replace(/s$/, '') + (n > 1.01 ? 's' : '') : ''}`;
+  });
+}
+// The vegetables a slow cooker dinner already has. Without one, Simmer offers a side for the oven.
+const VEG = new Set(['carrots', 'spinach', 'bellPeppers', 'greenBeans', 'broccoli', 'sweetPotatoes', 'frozenCorn']);
+const wantsSide = r => !!r && !r.oven && !r.kind && !r.ings.some(([id]) => VEG.has(id));
+function bestSides(r) {
+  const inIt = new Set(r.ings.map(g => g[0])), used = Object.values(state.sides);
+  return SIDES.filter(x => !inIt.has(x.ings[0][0])).map(x => ({ x, k: x.ings.filter(([id]) => !state.have[id]).length + used.filter(u => u === x.id).length * 2 + (VEG.has(x.ings[0][0]) ? 0 : 1) })).sort((a, b) => a.k - b.k).map(o => o.x);
+}
+
 // ---------------------------------------------------------------- sums
 
 // A price paid on a receipt beats the catalog. For Ingles, once a few receipts are in, the remaining estimates follow
@@ -315,9 +367,12 @@ function shopping() {
   const planned = new Set();
   for (const d of days(span)) {
     const r = recipe(state.plan[d.key]);
-    if (!r || (d.i === 0 && cookingNow()?.id === r.id)) continue;
+    if (!r) continue;
+    if (d.i === 0 && cookingNow()?.id === r.id) { const sd = sideOf(state.sides[d.key]); if (sd && !sideCooking()) for (const [id, amt, packs] of sd.ings) if (!state.have[id]) add(id, share(id, amt, packs)); continue; }
     planned.add(r.id);
-    for (const [id, amt, packs] of missingOn(r, d.key)) add(id, share(id, amt, packs));
+    for (const [id, amt, packs] of missingOn(r, d.key)) add(id, share(id, amt, packs) * size(r));
+    const sd = sideOf(state.sides[d.key]);
+    if (sd && !(d.i === 0 && sideCooking())) for (const [id, amt, packs] of sd.ings) if (!state.have[id]) add(id, share(id, amt, packs));
   }
   for (const id of state.prep) {
     const r = recipe(id);
@@ -353,9 +408,12 @@ function briefs() {
       const [h, m] = (state.dinner || '17:30').split(':').map(Number);
       const dinner = new Date(d.date); dinner.setHours(h, m, 0, 0);
       const need = missing(r).length;
-      t = `${r.name} tonight. ${r.oven ? 'Oven on at' : 'In the pot by'} ${clock(new Date(dinner - r.hours * 36e5))} to eat at ${clock(dinner)}.${need ? ` Still need ${need} ${need === 1 ? 'thing' : 'things'}.` : ''}`;
+      const sd = sideOf(state.sides[d.key]);
+      t = `${r.name} tonight. ${r.oven ? 'Start it at' : `In the pot${onHigh(r) ? ' on high' : ''} by`} ${clock(new Date(dinner - leadMs(r)))} to eat at ${clock(dinner)}.${sd ? ` ${sd.name} in the Wonder Oven, started at ${clock(new Date(dinner - leadMs(sd)))}.` : ''}${need ? ` Still need ${need} ${need === 1 ? 'thing' : 'things'}.` : ''}`;
     }
     if ([0, 6].includes(d.date.getDay()) && state.prep.length) t += `${t ? ' ' : ''}Weekend prep: ${state.prep.map(id => recipe(id)?.name).filter(Boolean).join(', ')}.`;
+    const old = Object.entries(state.fridge).filter(([id, f]) => recipe(id) && addDays(f.day, 3) === d.key).map(([id]) => soft(recipe(id).name));
+    if (old.length) t += `${t ? ' ' : ''}Last day for the leftover ${listOf(old)}.`;
     if (t) out[d.key] = t;
   }
   return out;
@@ -363,7 +421,8 @@ function briefs() {
 
 // The alerts the server should send, each with the moment it is due. Worked out here because the phone knows the
 // plan, the dinner time and what is in the pot; the server only watches the clock.
-const ALERTS = [['morning', 'Morning plan', 'What is for dinner and when the pot goes on.'], ['start', 'Start the pot', '20 minutes before it has to go on, if nobody has tapped It is in the pot.'],
+const ALERTS = [['morning', 'Morning plan', 'What is for dinner and when the pot goes on.'], ['start', 'Time to start', '20 minutes before the pot has to go on, and 5 minutes before the oven does.'],
+  ['turn', 'Turn or stir', 'Partway through the oven time, when something has to be turned, stirred or added.'],
   ['ready', 'Dinner is ready', 'When the cooking time is up.'], ['thaw', 'Thaw tonight', '8 PM the night before a dinner with meat. Two nights before for big roasts.']];
 const alertOn = k => state.alerts[k] !== false;
 function thawText(r, d, n, nights) {
@@ -383,9 +442,12 @@ function nudges() {
   for (const d of days(9)) {
     const r = recipe(state.plan[d.key]);
     if (d.i < 7 && alertOn('morning') && bs[d.key]) out.push({ k: 'morning', at: at(d.date, state.brief || '07:00'), t: bs[d.key] });
-    if (!r || r.kind || (d.i === 0 && pot && pot.id === r.id)) continue;
-    const dinner = at(d.date, state.dinner || '17:30'), startBy = dinner - r.hours * 36e5;
-    if (d.i < 7 && alertOn('start') && !(d.i === 0 && pot)) out.push({ k: 'start', at: startBy - 20 * 60000, t: r.oven ? `${r.name}: turn the Wonder Oven on at ${clock(new Date(startBy))} (${ovenSet(r)}) to eat at ${clock(new Date(dinner))}.` : `${r.name} needs to be in the pot by ${clock(new Date(startBy))} to eat at ${clock(new Date(dinner))}.` });
+    if (!r || r.kind) continue;
+    if (d.i === 0 && pot && pot.id === r.id) { const x = sideOf(state.sides[d.key]); if (x && alertOn('start') && !sideCooking()) out.push({ k: 'side', at: at(d.date, state.dinner || '17:30') - leadMs(x) - 5 * MIN, t: `Time for the ${soft(x.name)}. Heat the Wonder Oven on ${ovenSet(x)}, and it is done with dinner.` }); continue; }
+    const dinner = at(d.date, state.dinner || '17:30'), startBy = dinner - leadMs(r);
+    const sd = sideOf(state.sides[d.key]);
+    if (sd && d.i < 7 && alertOn('start') && !(d.i === 0 && sideCooking())) out.push({ k: 'side', at: dinner - leadMs(sd) - 5 * MIN, t: `Time for the ${soft(sd.name)}. Heat the Wonder Oven on ${ovenSet(sd)}, and it is done with dinner.` });
+    if (d.i < 7 && alertOn('start') && !(d.i === 0 && pot)) out.push({ k: 'start', at: startBy - (r.oven ? 5 : 20) * MIN, t: r.oven ? `Start the ${soft(r.name)} at ${clock(new Date(startBy))} to eat at ${clock(new Date(dinner))}. Heat the Wonder Oven on ${ovenSet(r)}.` : `${r.name} needs to be in the pot${onHigh(r) ? ' on high' : ''} by ${clock(new Date(startBy))} to eat at ${clock(new Date(dinner))}.` });
     const n = thawDays(r);
     if (n && alertOn('thaw')) {
       // The night is chosen once, when the dinner is first planned: as many nights ahead as it needs, or the soonest night left.
@@ -394,60 +456,58 @@ function nudges() {
       out.push({ k: 'thaw', at: state.thaws[memo], t: thawText(r, d, n, Math.round((at(d.date, '20:00') - state.thaws[memo]) / 864e5)) });
     }
   }
-  if (pot && alertOn('ready')) { const r = recipe(pot.id); out.push({ k: 'ready', at: pot.start + r.hours * 36e5, t: r.oven ? `${r.name} should be done. Check the temperature, then dinner is ready.` : `${r.name} has had its ${r.hours} hours. Dinner is ready when you are.` }); }
+  if (pot && alertOn('ready') && !recipe(pot.id).oven) out.push({ k: 'ready', at: cookEnd(pot), t: `${recipe(pot.id).name} has had its ${hrs(pot.high ? highHours(recipe(pot.id)) : recipe(pot.id).hours)}. Dinner is ready when you are.` });
+  // Oven steps are sent half a minute early, because the server looks at the clock once a minute.
+  for (const o of ovensOn()) for (const ev of eventsOf(o)) if (alertOn(ev.end ? 'ready' : 'turn')) out.push({ k: ev.end ? 'ready' : 'turn', at: ev.at - MIN / 2, t: `${ev.end ? '' : `${o.r.name}: `}${ev.t}` });
   // Anything due more than 45 minutes ago has been sent already or missed its moment.
   return out.filter(n => n.at > now - 45 * 60000).sort((a, b) => a.at - b.at).slice(0, 40);
 }
 
-// Fills the open nights: rotation first, nothing made in the last two weeks, long cooks on weekdays, leftovers after a big roast.
+// Fills the open nights: rotation first, nothing made in the last two weeks, the pot and the oven sharing the week,
+// a side for a slow cooker dinner with no vegetable in it, and leftovers the night after a dinner that makes enough for two.
 function autoplan(from = 0, to = 7) {
-  const days_ = days(14);
-  const used = new Set(Object.values(state.plan));
-  const hoursLeft = (dinnerAt() - Date.now()) / 36e5;
-  let filled = 0, leftovers = 0, lastMeat = '';
-  const undo = snap();
-  const meats = {}; // how often each main ingredient is already on this stretch
-  for (const d of days_.slice(from, to)) { const r = recipe(state.plan[d.key]); if (r) meats[r.ings[0][0]] = (meats[r.ings[0][0]] || 0) + 1; }
+  const days_ = days(14), undo = snap();
+  const used = new Set(Object.values(state.plan)), meats = {}, turns = { pot: 0, oven: 0 };
+  const hoursLeft = (dinnerAt() - Date.now()) / HOUR;
+  let filled = 0, leftovers = 0, sided = 0, lastMeat = '';
+  for (const d of days_.slice(from, to)) { const r = recipe(state.plan[d.key]); if (state.plan[d.key] === '@leftovers') leftovers++; if (r) { meats[r.ings[0][0]] = (meats[r.ings[0][0]] || 0) + 1; turns[vessel(r)]++; } }
   for (const d of days_.slice(from, to)) {
-    const prev = recipe(state.plan[days_[d.i - 1]?.key]); if (prev) lastMeat = prev.ings[0][0];
+    const before = recipe(state.plan[days_[d.i - 1]?.key]); if (before) lastMeat = before.ings[0][0];
     if (state.plan[d.key] || (d.i === 0 && cookingNow())) continue;
     const weekday = d.date.getDay() >= 1 && d.date.getDay() <= 5;
-    let pool = allDinners().filter(r => !used.has(r.id) && (d.i > 0 || r.hours <= hoursLeft + 0.25));
+    let pool = allDinners().filter(r => !used.has(r.id) && (d.i > 0 || leadMs(r) / HOUR <= hoursLeft + 0.25));
     if (pool.some(r => daysSince(r.id) > 14)) pool = pool.filter(r => daysSince(r.id) > 14);
     if (!pool.length) continue;
-    const score = r => [r.ings[0][0] === lastMeat ? 1 : 0, state.kid[r.id] === 'no' ? 1 : 0, state.rot[r.id] ? 0 : 1, meats[r.ings[0][0]] || 0, weekday && r.hours < 8 ? 1 : 0, packOf(r) ? 0 : 1, missing(r).length, -(state.rate[r.id] || 0), -r.protein];
+    const score = r => [r.ings[0][0] === lastMeat ? 1 : 0, state.kid[r.id] === 'no' ? 1 : 0, state.rot[r.id] ? 0 : 1, turns[vessel(r)], meats[r.ings[0][0]] || 0, weekday && !r.oven && r.hours < 8 ? 1 : 0, packOf(r) ? 0 : 1, missing(r).length, -(state.rate[r.id] || 0), -r.protein];
     pool.sort((a, b) => { const x = score(a), y = score(b); for (let n = 0; n < x.length; n++) if (x[n] !== y[n]) return x[n] - y[n]; return 0; });
     const r = pool[0];
     state.plan[d.key] = r.id; used.add(r.id); filled++; justPlanned(d.key);
-    meats[r.ings[0][0]] = (meats[r.ings[0][0]] || 0) + 1;
+    meats[r.ings[0][0]] = (meats[r.ings[0][0]] || 0) + 1; turns[vessel(r)]++; lastMeat = r.ings[0][0];
+    if (wantsSide(r) && !state.sides[d.key]) { const x = bestSides(r)[0]; if (x) { state.sides[d.key] = x.id; sided++; } }
     const next = d.i + 1 < to ? days_[d.i + 1] : null;
-    lastMeat = r.ings[0][0];
-    if (r.serves >= 8 && next && !state.plan[next.key] && !leftovers) { state.plan[next.key] = '@leftovers'; state.left[next.key] = r.id; filled++; leftovers++; justPlanned(next.key); }
+    if (next && leftovers < 2 && !state.plan[next.key] && over(r) >= eats()) { state.plan[next.key] = '@leftovers'; state.left[next.key] = r.id; filled++; leftovers++; justPlanned(next.key); }
   }
   if (!filled) return toast('Every night already has a plan');
   note(`planned ${filled} ${filled === 1 ? 'night' : 'nights'}${from ? ' of next week' : ''} with Plan it for me`);
   save(); render();
   const sh = shopping();
-  toast(`Planned ${filled} ${filled === 1 ? 'night' : 'nights'}. List: ${sh.items.length} things, about ${money(Math.min(sh.w, sh.i))}`, undo);
+  toast(`Planned ${filled} ${filled === 1 ? 'night' : 'nights'}${sided ? `, ${sided} with an oven side` : ''}. The list is about ${money(Math.min(sh.w, sh.i))}.`, undo);
 }
 
 // The best thing to cook tonight when nothing is planned: fewest things to buy, then done by dinner, then protein.
 function suggestion() {
   const hoursLeft = (dinnerAt() - Date.now()) / 36e5;
-  const late = r => (r.hours > hoursLeft + 0.25 ? 1 : 0);
+  const late = r => (leadMs(r) / HOUR > hoursLeft + 0.25 ? 1 : 0);
   const fresh = r => (daysSince(r.id) <= 7 ? 1 : 0); // not what was just eaten
   return allDinners().sort((a, b) => late(a) - late(b) || fresh(a) - fresh(b) || missing(a).length - missing(b).length || b.protein - a.protein)[0];
 }
 
 function timing(r) {
-  const dinner = dinnerAt();
-  const startBy = new Date(dinner - r.hours * 36e5);
-  if (r.oven) {
-    if (Date.now() <= startBy) return `Turn the Wonder Oven on at ${clock(startBy)} to eat at ${clock(dinner)}. ${ovenSet(r)}.`;
-    return `Turn it on now and it is ready about ${clock(new Date(Date.now() + r.hours * 36e5))}. ${ovenSet(r)}.`;
-  }
-  if (Date.now() <= startBy) return `Put it on by ${clock(startBy)} to eat at ${clock(dinner)}.`;
-  return `Put it on now and it is ready about ${clock(new Date(Date.now() + r.hours * 36e5))}.`;
+  const dinner = dinnerAt(), start = new Date(dinner - leadMs(r)), late = Date.now() > start.getTime();
+  if (r.oven) return late ? `Start now and it is ready about ${clock(new Date(Date.now() + leadMs(r)))}.` : `Start it at ${clock(start)} to eat at ${clock(dinner)}.`;
+  const high = highHours(r) && !onHigh(r) ? new Date(dinner - highHours(r) * HOUR) : null;
+  if (!late) return `In the pot on ${onHigh(r) ? 'high' : 'low'} by ${clock(start)} to eat at ${clock(dinner)}.`;
+  return high && Date.now() <= high.getTime() ? `Too late for low. On high, it has until ${clock(high)}.` : `Put it on now and it is ready about ${clock(new Date(Date.now() + cookMs(r)))}.`;
 }
 
 // ---------------------------------------------------------------- views
@@ -458,7 +518,6 @@ const onRotation = (oven = null) => allDinners().filter(r => state.rot[r.id] && 
 // Leftovers only name a meal when someone has said which one they are from.
 const leftName = key => { const r = recipe(state.left[key]); return r ? r.name : ''; };
 const specialNote = (v, key) => v === '@out' ? 'Nothing to cook' : (leftName(key) ? `From the ${soft(leftName(key))}` : 'Tap to say what they are from');
-const BOX = `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#E9E1D2"/><path d="M11 21h26l-2.5 15a3 3 0 0 1-3 2.5h-15a3 3 0 0 1-3-2.5z" fill="#6E4A2E"/><rect x="9" y="15" width="30" height="6" rx="2" fill="#8A6140"/><rect x="20" y="11" width="8" height="4" rx="1.5" fill="#1E1B18"/></svg>`;
 
 // ---------------------------------------------------------------- the numbers behind the dashboard
 
@@ -477,7 +536,7 @@ function fit(r, hoursLeft = 99) {
     rating: state.rate[r.id] ? state.rate[r.id] / 5 : state.rot[r.id] ? 0.8 : 0.5,
     kid,
     fresh: Math.min(daysSince(r.id), 28) / 28,
-    time: r.hours <= hoursLeft + 0.25 ? 1 : 0,
+    time: leadMs(r) / HOUR <= hoursLeft + 0.25 ? 1 : 0,
   };
   const score = Math.round(100 * (parts.stock * 0.3 + parts.rating * 0.25 + parts.kid * 0.15 + parts.fresh * 0.15 + parts.time * 0.15) + (state.rot[r.id] ? 4 : 0));
   return { parts, score: Math.min(99, score) };
@@ -495,220 +554,283 @@ function reasons(r, f, hoursLeft = 99) {
   return `<ul class="why">${FIT_LABELS.map(([k, l]) => `<li><span>${l}</span><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="pk-track"/><rect width="${Math.max(3, f.parts[k] * 100).toFixed(0)}" height="6" rx="3" class="pk-bar ${f.parts[k] >= 0.7 ? 'hi' : f.parts[k] >= 0.4 ? 'mid' : 'lo'}"/></svg><b>${said[k]}</b></li>`).join('')}</ul>`;
 }
 const FIT_LABELS = [['stock', 'Ingredients'], ['rating', 'Your stars'], ['kid', KID], ['fresh', 'Last had'], ['time', 'Timing']];
-const hms = ms => { const t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60; return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`; };
-// The live clocks tick every second without redrawing the screen.
-setInterval(() => { document.querySelectorAll('[data-until]').forEach(el => { el.textContent = hms(Number(el.dataset.until) - Date.now()); }); const c = document.querySelector('.hud-clock'); if (c) c.textContent = clock(new Date()); }, 1000);
-const hm = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; };
-// A ring that fills to `frac`, drawn round the dish. The arc sweeps in when the screen opens.
-function gauge(frac, big, small, inner, tone = '', until = 0) {
-  const C = 2 * Math.PI * 54, on = Math.max(0.001, Math.min(1, frac)) * C;
-  const ticks = Array.from({ length: 60 }, (_, n) => { const a = n / 60 * 2 * Math.PI - Math.PI / 2, r1 = n % 5 ? 63 : 61;
-    return `<path d="M${(70 + Math.cos(a) * r1).toFixed(1)} ${(70 + Math.sin(a) * r1).toFixed(1)}L${(70 + Math.cos(a) * 66).toFixed(1)} ${(70 + Math.sin(a) * 66).toFixed(1)}"/>`; }).join('');
-  return `<div class="gauge ${tone}"><div class="gdish">${inner}${until ? '<i class="radar"></i>' : ''}</div>${tone === 'cooking' ? '<div class="embers" aria-hidden="true">' + '<i></i>'.repeat(10) + '</div>' : ''}
-    <svg viewBox="0 0 140 140" aria-hidden="true"><g class="gticks">${ticks}</g>
-      <circle cx="70" cy="70" r="54" class="gtrack"/><circle cx="70" cy="70" r="54" class="garc" stroke-dasharray="${on.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 70 70)"/>
-      ${until ? '<circle r="2.2" class="orbit"><animateMotion dur="5s" repeatCount="indefinite" path="M70 16a54 54 0 1 1 -0.01 0"/></circle>' : ''}<circle class="gdot" r="4" cx="${(70 + Math.cos(frac * 2 * Math.PI - Math.PI / 2) * 54).toFixed(1)}" cy="${(70 + Math.sin(frac * 2 * Math.PI - Math.PI / 2) * 54).toFixed(1)}"/></svg>
-    <div class="gread"><b ${until ? `data-until="${until}"` : ''}>${until ? hms(until - Date.now()) : big}</b><small>${small}</small></div></div>`;
+const hms = ms => { const t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`; };
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
+// ---------------------------------------------------------------- the dinner line
+
+// The pot and the oven on one clock, both ending at dinner. A slow cooker day is hours long and the oven only minutes, so
+// when both are cooking the last stretch is drawn wider, with a break in the line where the scale changes.
+function dinnerLine(lanes) {
+  if (!lanes.length) return '';
+  const end = Math.max(dinnerAt().getTime(), ...lanes.map(l => l.to)), t0 = Math.min(...lanes.map(l => l.pre ?? l.from));
+  const oven = lanes.filter(l => l.kind === 'oven');
+  const tb = oven.length && end - t0 > 3 * HOUR ? Math.min(...oven.map(l => l.pre ?? l.from)) - 8 * MIN : 0;
+  const L = 2, W = 336, xb = tb ? L + W * 0.36 : 0;
+  const x = t => { const c = Math.max(t0, Math.min(end, t)); return tb ? (c <= tb ? L + (c - t0) / (tb - t0) * (xb - L) : xb + (c - tb) / (end - tb) * (L + W - xb)) : L + (c - t0) / Math.max(1, end - t0) * W; };
+  const n1 = v => v.toFixed(1), row = 52, H = lanes.length * row + 26;
+  const body = lanes.map((l, k) => {
+    const y = k * row + 24, a = x(l.from), b = x(l.to), p = x(l.pre ?? l.from), right = p > 170;
+    return `<g class="lane ${l.kind}${l.live ? ' live' : ''}">
+      <text class="dl-name" x="${right ? L + W : n1(p)}" y="${y - 8}" ${right ? 'text-anchor="end"' : ''}>${esc(l.name)}</text>
+      ${p < a - 1 ? `<path class="dl-pre" d="M${n1(p)} ${y + 8}H${n1(a)}"/>` : ''}
+      <rect class="dl-bar" x="${n1(a)}" y="${y}" width="${n1(Math.max(8, b - a))}" height="16" rx="8"/>
+      ${l.live ? `<rect class="dl-done" data-a="${n1(a)}" x="${n1(a)}" y="${y}" width="${n1(Math.max(8, x(Date.now()) - a))}" height="16" rx="8"/><path class="dl-heat" d="M${n1(a + 8)} ${y + 8}H${n1(Math.max(a + 8, b - 8))}"/>` : ''}
+      ${l.cues.map(c => `<circle class="dl-cue${c.at < Date.now() ? ' past' : ''}" cx="${n1(x(c.at))}" cy="${y + 8}" r="4.5"/>`).join('')}
+    </g>`; }).join('');
+  const marks = [[t0, 'start'], ...(tb ? [[Math.min(...oven.map(l => l.pre ?? l.from)), 'middle']] : []), [end, 'end']];
+  return `<svg class="dline" viewBox="0 0 340 ${H}" data-t0="${t0}" data-tb="${tb}" data-xb="${n1(xb)}" data-end="${end}" role="img" aria-label="${esc(lanes.map(l => `${l.name}, ${clock(new Date(l.pre ?? l.from))} to ${clock(new Date(l.to))}`).join('. '))}">
+    ${body}
+    ${tb ? `<path class="dl-break" d="M${n1(xb - 4)} ${H - 22}l3-7 3 14 3-7"/>` : ''}
+    ${marks.map(([t, at]) => `<text class="dl-time" x="${n1(at === 'start' ? L : at === 'end' ? L + W : x(t))}" y="${H - 5}" text-anchor="${at}">${clock(new Date(t))}</text>`).join('')}
+    <g class="dl-now" transform="translate(${n1(x(Date.now()))} 0)"><path d="M0 21V${H - 21}"/><circle cy="${H - 21}" r="3.5"/></g>
+  </svg>`;
 }
-// Today from 6 AM to 9 PM: when it goes on, when dinner is, and where now is.
-function dayline(startAt, readyAt) {
-  const t0 = new Date(); t0.setHours(6, 0, 0, 0); const span = 15 * 36e5;
-  const x = t => Math.max(0, Math.min(100, (t - t0) / span * 100));
-  const now = x(Date.now()), din = x(dinnerAt());
-  const hours = [6, 9, 12, 15, 18, 21].map(h => `<text x="${((h - 6) / 15 * 100).toFixed(1)}" y="21">${h > 12 ? h - 12 : h}${h < 12 ? 'a' : 'p'}</text>`).join('');
-  return `<svg class="dayline" viewBox="0 0 100 24" preserveAspectRatio="none" role="img" aria-label="Today's timeline">
-    <rect x="0" y="6" width="100" height="3" rx="1.5" class="dl-track"/>
-    ${startAt ? `<rect x="${x(startAt).toFixed(1)}" y="6" width="${Math.max(0.8, x(readyAt) - x(startAt)).toFixed(1)}" height="3" rx="1.5" class="dl-cook"/>` : ''}
-    <rect x="0" y="6" width="${now.toFixed(1)}" height="3" rx="1.5" class="dl-past"/>
-    <path d="M${din.toFixed(1)} 2V13" class="dl-din"/>
-    <circle cx="${now.toFixed(1)}" cy="7.5" r="2.2" class="dl-now"/>
-    ${hours}</svg>`;
+// Moves the now line and the cooked part of each bar with the clock, without redrawing the screen.
+function tickLine() {
+  document.querySelectorAll('.dline').forEach(v => {
+    const t0 = +v.dataset.t0, tb = +v.dataset.tb, xb = +v.dataset.xb, end = +v.dataset.end, now = Math.max(t0, Math.min(end, Date.now()));
+    const at = tb ? (now <= tb ? 2 + (now - t0) / (tb - t0) * (xb - 2) : xb + (now - tb) / (end - tb) * (338 - xb)) : 2 + (now - t0) / Math.max(1, end - t0) * 336;
+    v.querySelector('.dl-now')?.setAttribute('transform', `translate(${at.toFixed(2)} 0)`);
+    v.querySelectorAll('.dl-done').forEach(b => b.setAttribute('width', Math.max(8, Math.min(+b.previousElementSibling.getAttribute('width'), at - +b.dataset.a)).toFixed(1)));
+  });
 }
-// One column per night: bar height is protein, color is pot or oven, a dot for each thing still to buy.
-function weekBars() {
-  return `<div class="wk" role="list">${week().map(d => {
-    const v = state.plan[d.key], r = recipe(v), sp = SPECIAL[v];
-    const h = r ? Math.max(8, Math.min(48, r.protein)) : sp ? 10 : 0, miss = r ? missingOn(r, d.key).length : 0;
-    return `<button role="listitem" class="wkd${d.i === 0 ? ' now' : ''}${justSet.has(d.key) ? ' just' : ''}" ${r ? `data-open="${r.id}"` : `data-pick="${d.key}"`} aria-label="${dayName(d)}: ${r ? esc(r.name) : sp || 'open'}">
-      <svg viewBox="0 0 20 52" preserveAspectRatio="none" aria-hidden="true"><rect x="3" y="2" width="14" height="48" rx="3" class="wk-slot"/>${h ? `<rect class="wbar ${r ? (r.oven ? 'oven' : 'pot') : 'off'}" x="3" y="${50 - h}" width="14" height="${h}" rx="3"/>${r ? `<rect class="wsheen" x="3" width="14" height="3" y="50"><animate attributeName="y" values="50;${50 - h};${50 - h}" keyTimes="0;.7;1" dur="${2.2 + d.i * 0.15}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.6;0" keyTimes="0;.5;1" dur="${2.2 + d.i * 0.15}s" repeatCount="indefinite"/></rect>` : ''}` : '<path d="M7 26h6M10 23v6" class="wk-plus"/>'}</svg>
-      <b>${d.i === 0 ? 'Tdy' : wd(d, 'short')}</b><small>${r ? r.protein + 'g' : sp ? (v === '@out' ? 'out' : 'left') : '—'}</small>${miss ? `<i>${miss}</i>` : ''}</button>`; }).join('')}</div>
-  <p class="wk-key"><span class="k pot"></span>Slow cooker <span class="k oven"></span>Wonder Oven</p>`;
-}
-function history() {
-  const wk = Array(8).fill(0), now = new Date(today() + 'T12:00:00');
-  for (const l of state.log) { const ago = Math.floor((now - new Date(l.day + 'T12:00:00')) / (7 * 864e5)); if (ago >= 0 && ago < 8 && !recipe(l.id)?.kind) wk[7 - ago]++; }
-  const top = Math.max(7, ...wk), pts = wk.map((v, i) => [(i / 7 * 96 + 2).toFixed(1), (30 - v / top * 26).toFixed(1)]);
-  const line = pts.map(p => p.join(',')).join(' ');
-  return `<div class="hist"><p><b data-count="${wk[7]}">${wk[7]}</b> dinners cooked this week<small>${wk.reduce((a, b) => a + b, 0)} in the last 8 weeks</small></p>
-    ${wk.every(v => !v) ? '<p class="note">This chart fills in each time you tap Dinner is served.</p>' : `<svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M2 30H98" class="h-base"/><polygon points="2,30 ${line} 98,30" class="h-fill"/><polyline points="${line}" class="h-line" pathLength="100"/>${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 7 ? 1.8 : 1}" class="h-dot${i === 7 ? ' last' : ''}"/>`).join('')}</svg>`}</div>`;
-}
-function stats() {
-  const planned = week().map(d => recipe(state.plan[d.key])).filter(r => r && !r.kind);
-  const ings = planned.reduce((n, r) => n + r.ings.length, 0), got = planned.reduce((n, r) => n + haveCount(r), 0);
-  const shop = shopping(), cost = Math.min(shop.w, shop.i);
-  const prot = planned.length ? Math.round(planned.reduce((n, r) => n + r.protein, 0) / planned.length) : 0;
-  const due = onRotation().filter(r => daysSince(r.id) > 14).length;
-  const ring = f => `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="st-track"/><circle cx="18" cy="18" r="15" class="st-arc" stroke-dasharray="${(Math.max(0.01, f) * 94.25).toFixed(1)} 94.25" transform="rotate(-90 18 18)"/></svg>`;
-  const pct = ings ? Math.round(got / ings * 100) : 0;
-  return `<div class="stats">
-    <button class="st c-stock" data-tab="kitchen">${ring(pct / 100)}<span><b data-count="${pct}" data-suffix="%">${pct}%</b><small>of this week's food is in the house</small></span></button>
-    <button class="st c-shop" data-tab="list">${ring(Math.min(1, shop.items.length / 20))}<span><b>${money(cost)}</b><small>${shop.items.length} ${shop.items.length === 1 ? 'thing' : 'things'} left to buy</small></span></button>
-    <button class="st c-prot" data-tab="recipes">${ring(prot / 50)}<span><b data-count="${prot}" data-suffix="g">${prot}g</b><small>protein a plate this week</small></span></button>
-    <button class="st c-keep" data-goto-rot>${ring(onRotation().length ? 1 - due / onRotation().length : 0)}<span><b data-count="${onRotation().length}">${onRotation().length}</b><small>meals on rotation</small></span></button>
-  </div>`;
-}
-// The three best dinners for the next open night, with the reasons drawn as bars.
-function picks() {
-  const open = week().find(d => !state.plan[d.key] && !(d.i === 0 && (cookingNow() || (dinnerAt() - Date.now()) / 36e5 < 0.6)));
-  if (!open) return '';
-  const left = open.i === 0 ? (dinnerAt() - Date.now()) / 36e5 : 99;
-  const used = new Set(Object.values(state.plan));
-  const ranked = allDinners().filter(r => !used.has(r.id)).map(r => ({ r, f: fit(r, left) })).sort((a, b) => b.f.score - a.f.score).slice(0, 3);
-  const when = open.i === 0 ? 'tonight' : open.i === 1 ? 'tomorrow' : wd(open, 'long');
-  const [top, ...rest] = ranked;
-  if (!top) return '';
-  return `<section class="picks"><header><span class="tag smart">SMART PICK</span><p class="kicker">Best for ${when}</p></header>
-    <button class="pk-main" data-open="${top.r.id}"><span class="thumb">${pic(top.r)}</span><span class="pk-name">${esc(top.r.name)}<small>${top.r.oven ? `Wonder Oven, ${top.r.mins} min` : `Slow cooker, ${top.r.hours} hrs`} · ${money(costOf(top.r))} a serving</small></span>
-      <span class="pk-score"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" class="ps-track"/><circle cx="30" cy="30" r="26" class="ps-arc" stroke-dasharray="${(top.f.score / 99 * 163.4).toFixed(1)} 163.4" transform="rotate(-90 30 30)"/></svg><b data-count="${top.f.score}">${top.f.score}</b><small>out of 99</small></span></button>
-    ${reasons(top.r, top.f, left)}
-    <button class="btn brass wide" data-plan="${open.key}" data-id="${top.r.id}">Plan it for ${when}</button>
-    ${rest.length ? `<p class="also-h">Also good</p><ul class="also-picks">${rest.map(({ r, f }) => `<li><button data-open="${r.id}"><span class="thumb">${pic(r)}</span><span>${esc(r.name)}</span><b>${f.score}</b></button></li>`).join('')}</ul>` : ''}
-  </section>`;
+// Tonight's lanes: the dinner itself, and its side if it has one.
+function lanesTonight(r, cook, sd) {
+  const T = dinnerAt().getTime(), out = [], sc = sideCooking();
+  const lane = (x, c, to) => { const from = c ? c.start : to - cookMs(x); return { kind: vessel(x), name: x.oven ? `${x.side ? x.name : 'Wonder Oven'}, ${x.mins} min` : `Slow cooker on ${(c ? c.high : onHigh(x)) ? 'high' : 'low'}, ${hrs((c ? c.high : onHigh(x)) ? highHours(x) : x.hours)}`, from, to: c ? cookEnd(c) : to, live: !!c, cues: cuesOf(x).map(([m]) => ({ at: from + m * MIN })), ...(c || !x.oven ? {} : { pre: to - leadMs(x) }) }; };
+  if (r) out.push(lane(r, cook, Math.max(T, cook ? 0 : Date.now() + leadMs(r))));
+  if (sd) out.push(lane(sd, sc, Math.max(T, sc ? 0 : Date.now() + leadMs(sd))));
+  return out;
 }
 
-function homeView() {
-  const cook = cookingNow();
-  const tonight = state.plan[today()];
-  const special = !cook && SPECIAL[tonight];
-  const planned = recipe(tonight);
-  const r = cook ? recipe(cook.id) : planned || suggestion();
-  const hoursLeft = (dinnerAt() - Date.now()) / 36e5;
-  const ate = !cook && !planned && state.last && state.last.day === today() && recipe(state.last.id);
-  const tooLate = !cook && !planned && !special && !ate && r.hours > hoursLeft + 1;
-  const missed = !cook && planned && !planned.oven && planned.hours > hoursLeft + 1; // an oven dinner is still quick enough to make late // tonight's dinner was planned but never went on
-  const next = week().slice(1).map(d => ({ d, r: recipe(state.plan[d.key]), v: state.plan[d.key] })).find(x => x.r || SPECIAL[x.v]);
-  const nextLine = next ? (next.r ? `${dayName(next.d)}: ${esc(soft(next.r.name))}, in the pot by ${clock(new Date(dinnerAt() - next.r.hours * 36e5))}.` : `${dayName(next.d)}: ${SPECIAL[next.v].toLowerCase()}.`) : 'Nothing is planned for tomorrow yet.';
-  const miss = missing(r).length;
-  const spin = onRotation().length ? `<button class="btn ghost" data-spin="${today()}">Surprise me from the rotation</button>` : '';
-  let body;
-  if (cook) {
-    const start = new Date(cook.start), done = new Date(cook.start + r.hours * 36e5);
-    const pct = Math.max(3, Math.min(100, Math.round((Date.now() - cook.start) / (r.hours * 36e5) * 100)));
-    body = `<p class="kicker">In the ${vessel(r)}</p><h2>${esc(r.name)}</h2>
-      <p class="when">${Date.now() >= done ? `Ready since ${clock(done)}.${r.oven ? ' Check the temperature before it comes out.' : ' It is holding on warm.'}` : `On since ${clock(start)}. Ready about ${clock(done)}.`}</p>
-      <svg class="bar" viewBox="0 0 100 3" preserveAspectRatio="none" role="img" aria-label="${pct} percent of the way there"><rect class="track" width="100" height="3"/><rect class="fill" width="${pct}" height="3"/><rect class="shine" x="-20" width="14" height="3" fill="#fff" opacity=".35"><animate attributeName="x" from="-20" to="${pct}" dur="2.4s" repeatCount="indefinite"/></rect></svg>
-      <div class="acts"><button class="btn brass" data-served="${r.id}">Dinner is served</button><button class="btn ghost" data-open="${r.id}">Recipe</button></div>`;
-  } else if (special) {
-    body = `<p class="kicker">Tonight</p><h2>${special}</h2>
-      <p class="when">${tonight === '@leftovers' && leftName(today()) ? `From the ${esc(soft(leftName(today())))}. ` : ''}The pot gets the night off.</p>
-      <div class="acts"><button class="btn ghost" data-pick="${today()}">Change</button></div>`;
-  } else if (missed) {
-    const quick = dinners(true).filter(x => x.hours <= hoursLeft).sort((a, b) => (state.rot[b.id] ? 1 : 0) - (state.rot[a.id] ? 1 : 0) || missing(a).length - missing(b).length)[0];
-    body = `<p class="kicker">Tonight</p><h2>Too late for the ${esc(soft(r.name))}</h2>
-      <p class="when">Started now, it would not be ready until ${clock(new Date(Date.now() + r.hours * 36e5))}.</p>
-      <p class="stock">Move it to tomorrow and the dinners planned after it slide back a day too.${quick ? ` The Wonder Oven could do the ${esc(soft(quick.name))} tonight instead.` : ''}</p>
-      <div class="acts"><button class="btn brass" data-slide="${today()}">Move it to tomorrow</button>${quick ? `<button class="btn ghost" data-open="${quick.id}">Wonder Oven instead</button>` : ''}<button class="btn ghost" data-start-back="${r.id}">It is already on</button><button class="btn ghost" data-pick="${today()}">Change</button></div>`;
-  } else if (planned) {
-    body = `<p class="kicker">Tonight</p><h2>${esc(r.name)}</h2>
-      <p class="when">${timing(r)}</p>
-      <p class="stock">${miss ? `Still need ${miss} ${miss === 1 ? 'thing' : 'things'}.` : 'Everything is in the kitchen.'}</p>
-      <div class="acts"><button class="btn brass" data-start="${r.id}">It is in the ${vessel(r)}</button><button class="btn ghost" data-open="${r.id}">Recipe</button><button class="btn ghost" data-pick="${today()}">Change</button></div>`;
-  } else if (ate) {
-    body = `<p class="kicker">Dinner is done</p><h2>${esc(ate.name)}</h2>
-      <p class="when">${nextLine}</p>
-      <div class="acts"><button class="btn ghost" data-open="${ate.id}">Rate it</button><button class="btn ghost" data-pick="${week()[1].key}">Plan tomorrow</button></div>`;
-  } else if (tooLate) {
-    body = `<p class="kicker">Tonight</p><h2>Too late for the pot</h2>
-      <p class="when">Nothing in the pot or the oven can be ready by ${clock(dinnerAt())} now.</p>
-      <p class="stock">${nextLine}</p>
-      <div class="acts"><button class="btn brass" data-plan="${today()}" data-id="@leftovers">Leftovers</button><button class="btn ghost" data-plan="${today()}" data-id="@out">Eating out</button><button class="btn ghost" data-pick="${today()}">Pick a meal anyway</button></div>`;
-  } else {
-    body = `<p class="kicker">Nothing planned tonight</p><h2>How about ${esc(soft(r.name))}?</h2>
-      <p class="when">${timing(r)}</p>
-      <p class="stock">${miss ? `You have ${haveCount(r)} of the ${r.ings.length} things it needs.` : 'Everything is in the kitchen.'}</p>
-      <div class="acts"><button class="btn brass" data-tonight="${r.id}">Make this tonight</button>${spin}<button class="btn ghost" data-pick="${today()}">Pick something else</button></div>`;
+// ---------------------------------------------------------------- the oven's steps, on time
+
+// Steps already done (tapped, kept on this phone) and steps this phone has already rung for.
+let did = new Set(); try { did = new Set(JSON.parse(localStorage.getItem('simmer.did')) || []); } catch { /* none */ }
+const rung = new Set();
+const markDid = key => { did.add(key); did = new Set([...did].slice(-40)); try { localStorage.setItem('simmer.did', JSON.stringify([...did])); } catch { /* this visit only */ } };
+const stepsLeft = () => ovensOn().flatMap(eventsOf).filter(e => !did.has(e.key)).sort((a, b) => a.at - b.at);
+// Three soft bell notes. Phones only allow sound after a tap, so the sound is got ready on the first one.
+let bell = null;
+document.addEventListener('pointerdown', () => { try { bell = bell || new (window.AudioContext || window.webkitAudioContext)(); if (bell.state === 'suspended') bell.resume(); } catch { bell = null; } }, { passive: true });
+function ring() {
+  try { navigator.vibrate?.([200, 100, 200]); } catch { /* not on iPhone */ }
+  if (!bell || bell.state !== 'running') return;
+  [[0, 880], [0.28, 1108.7], [0.56, 1318.5], [1.5, 880], [1.78, 1108.7], [2.06, 1318.5]].forEach(([w, hz]) => {
+    const o = bell.createOscillator(), g = bell.createGain(), t = bell.currentTime + w; o.type = 'sine'; o.frequency.value = hz;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); o.connect(g).connect(bell.destination); o.start(t); o.stop(t + 1);
+  });
+}
+for (const e of ovensOn().flatMap(eventsOf)) if (e.at < Date.now()) rung.add(e.key); // opened late: show it, do not ring for it
+setInterval(() => {
+  if (document.hidden) return;
+  document.querySelectorAll('[data-until]').forEach(el => { el.textContent = hms(Number(el.dataset.until) - Date.now()); });
+  tickLine();
+  const due = ovensOn().flatMap(eventsOf).filter(e => e.at <= Date.now() && !rung.has(e.key));
+  if (!due.length) return;
+  due.forEach(e => rung.add(e.key)); ring();
+  if (tab === 'home' && $('#sheet').hidden) render(); else toast(due[0].t);
+}, 1000);
+
+// ---------------------------------------------------------------- steam
+
+// Steam over tonight's dish, only while something is really cooking. Soft puffs that rise, spread and fade.
+let steamOn = 0;
+function steam() {
+  const cv = document.querySelector('canvas.steam'); const mine = ++steamOn;
+  if (!cv || calm()) return;
+  const g = cv.getContext('2d'), W = cv.width = 240, H = cv.height = 200, puffs = [];
+  const dot = document.createElement('canvas'); dot.width = dot.height = 64; const dg = dot.getContext('2d'), rg = dg.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, 'rgba(255,250,240,.55)'); rg.addColorStop(.5, 'rgba(255,250,240,.18)'); rg.addColorStop(1, 'rgba(255,250,240,0)'); dg.fillStyle = rg; dg.fillRect(0, 0, 64, 64);
+  let last = 0;
+  const draw = t => {
+    if (mine !== steamOn || !cv.isConnected) return;
+    requestAnimationFrame(draw);
+    if (t - last < 33 || document.hidden) return; last = t;
+    if (puffs.length < 26 && Math.random() < .3) puffs.push({ x: W * (.3 + Math.random() * .4), y: H * .92, s: 16 + Math.random() * 18, a: 0, w: Math.random() * 6.28, v: .7 + Math.random() * .6 });
+    g.clearRect(0, 0, W, H);
+    for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.y -= p.v; p.w += .035; p.x += Math.sin(p.w) * .5; p.s += .32; const life = p.y / (H * .92); p.a = Math.min(1, (1 - life) * 5) * Math.max(0, life - .06); if (p.y < 4) { puffs.splice(i, 1); continue; } g.globalAlpha = p.a * .5; g.drawImage(dot, p.x - p.s, p.y - p.s * 1.25, p.s * 2, p.s * 2.5); }
+  };
+  requestAnimationFrame(draw);
+}
+// The dish comes together: everything that goes in drops into the bowl or pan, then the full picture takes over.
+async function playDish(box, r) {
+  const src = box && !calm() && !state.photos?.[r.id] && clipOf(r.id, r.look, !!r.oven); if (!src) return;
+  try {
+    const url = URL.createObjectURL(await (await fetch(src)).blob()), film = new Image(); film.className = 'dish film'; film.alt = ''; film.src = url; await film.decode();
+    if (!box.isConnected) return URL.revokeObjectURL(url);
+    box.classList.add('filming'); box.append(film);
+    setTimeout(() => { box.classList.remove('filming'); film.classList.add('out'); }, 1050);
+    setTimeout(() => { film.remove(); URL.revokeObjectURL(url); }, 1600);
+  } catch { /* the still picture is already there */ }
+}
+
+// ---------------------------------------------------------------- tonight
+
+const btn = (label, attr, cls = 'btn') => `<button class="${cls}" ${attr}>${label}</button>`;
+// The side for a slow cooker dinner: suggested, planned, or in the oven.
+function sideRow(r, cook) {
+  const sc = sideCooking(), sd = sideTonight();
+  if (sd) {
+    const start = dinnerAt() - leadMs(sd), late = Date.now() > start;
+    return `<div class="siderow">${pic(sd)}<div><b>${esc(sd.name)}</b>
+      <p>${sc ? `In the oven. Done at ${clock(new Date(cookEnd(sc)))}.` : late ? `Start it now. ${ovenSet(sd)}.` : `Start it at ${clock(new Date(start))} and it is done with dinner. ${ovenSet(sd)}.`}</p>
+      <div class="acts">${sc ? btn('Take it out', 'data-sidedone', 'btn small') : btn('It is in the oven', `data-startside="${sd.id}"`, 'btn small oven')}${btn('Recipe', `data-side="${sd.id}"`, 'btn small line')}${sc ? '' : btn('Change', `data-pickside="${today()}"`, 'btn small line')}</div></div></div>`;
   }
-  const shop = shopping();
-  const all = days(14);
-  // The ring: time left in the pot or oven, or the countdown to when it has to go on.
-  let g, startAt = 0, readyAt = 0;
-  const art = special || tooLate ? BOX : pic(ate || r) + (cook ? VAPOR : '');
+  if (!r || !wantsSide(r)) return '';
+  const x = bestSides(r)[0]; if (!x || Date.now() > dinnerAt().getTime() + HOUR) return '';
+  return `<div class="siderow ask">${pic(x)}<div><b>Add a vegetable in the oven?</b><p>${esc(x.name)} takes ${x.mins} minutes and finishes with dinner.</p>
+    <div class="acts">${btn('Add it', `data-addside="${x.id}" data-day="${today()}"`, 'btn small oven')}${btn('See others', `data-pickside="${today()}"`, 'btn small line')}</div></div></div>`;
+}
+function homeView() {
+  const cook = cookingNow(), tonight = state.plan[today()], special = !cook && SPECIAL[tonight], planned = recipe(tonight);
+  const r = cook ? recipe(cook.id) : planned || suggestion();
+  const hoursLeft = (dinnerAt() - Date.now()) / HOUR;
+  const ate = !cook && !planned && state.last && state.last.day === today() && recipe(state.last.id);
+  const tooLate = !cook && !planned && !special && !ate && leadMs(r) / HOUR > hoursLeft + 1;
+  const missed = !cook && planned && !planned.oven && leadMs(planned) / HOUR > hoursLeft + 1; // planned but never put on
+  const next = week().slice(1).map(d => ({ d, r: recipe(state.plan[d.key]), v: state.plan[d.key] })).find(x => x.r || SPECIAL[x.v]);
+  const nextLine = next ? (next.r ? `${dayName(next.d)} is ${esc(soft(next.r.name))}. ${next.r.oven ? 'Start it at' : 'In the pot by'} ${clock(new Date(dinnerAt() - leadMs(next.r)))}.` : `${dayName(next.d)}: ${SPECIAL[next.v].toLowerCase()}.`) : 'Nothing is planned for tomorrow yet.';
+  const need = missing(r).length, steps = stepsLeft(), now = steps.find(e => e.at <= Date.now()), ahead = steps.find(e => e.at > Date.now());
+  const stock = need ? `${plural(need, 'thing')} still to get.` : 'Everything is in the kitchen.';
+  let head, big = '', say = '', acts = '', lanes = [], show = r, extra = '';
+  const clockLine = (until, label) => `<p class="clock"><b data-until="${until}">${hms(until - Date.now())}</b><span>${label}</span></p>`;
+  const stepBox = e => `<div class="nowdo"><p>${esc(e.t)}</p>${btn('Done', `data-did="${e.key}"`, 'btn')}</div>`;
   if (cook) {
-    startAt = cook.start; readyAt = cook.start + r.hours * 36e5;
-    g = gauge((Date.now() - startAt) / (readyAt - startAt), 'Ready', Date.now() >= readyAt ? 'dinner is done' : 'left to cook', art, 'cooking', Date.now() < readyAt ? readyAt : 0);
-  } else if (planned && !missed) {
-    startAt = dinnerAt() - planned.hours * 36e5; readyAt = dinnerAt().getTime();
-    const morning = new Date(); morning.setHours(6, 0, 0, 0);
-    g = Date.now() < startAt ? gauge((Date.now() - morning) / Math.max(1, startAt - morning), '', `till it goes ${r.oven ? 'in' : 'on'}`, art, 'waiting', startAt)
-      : gauge(1, 'Now', `${r.oven ? 'oven' : 'pot'} on`, art, 'late');
-  } else g = gauge(special || ate ? 1 : 0, clock(dinnerAt()).replace(' PM', '').replace(' AM', ''), 'dinner time', art, 'idle');
-  const nextPlanned = all.slice(7).filter(d => state.plan[d.key]).length;
-  const jobs = thawTonight();
-  const stashed = Object.keys(state.stash).filter(recipe), packed = Object.keys(state.packs).filter(recipe);
-  const recent = [...state.acts].reverse().slice(0, 5);
+    const done = cookEnd(cook);
+    head = esc(r.name);
+    if (r.oven) {
+      extra = now && !now.end ? stepBox(now) : '';
+      big = Date.now() >= done ? '' : ahead ? clockLine(ahead.at, ahead.end ? 'left in the oven' : 'to the next step') : '';
+      say = Date.now() >= done ? `It has had its ${r.mins} minutes. Check the temperature before it comes out.` : ahead && !ahead.end ? `${esc(ahead.t)} Done at ${clock(new Date(done))}.` : `Done at ${clock(new Date(done))}. ${esc(ovenSet(r))}.`;
+    } else {
+      extra = now && !now.end ? stepBox(now) : '';
+      big = Date.now() >= done ? '' : clockLine(done, `left in the pot, on ${cook.high ? 'high' : 'low'}`);
+      say = Date.now() >= done ? `Ready since ${clock(new Date(done))}. It is holding on warm.` : `On since ${clock(new Date(cook.start))}, ready at ${clock(new Date(done))}.`;
+    }
+    acts = btn('Dinner is served', `data-served="${r.id}"`, 'btn wide') + btn('Recipe', `data-open="${r.id}"`, 'btn line');
+    lanes = lanesTonight(r, cook, sideTonight());
+  } else if (special) {
+    const from = recipe(state.left[today()]); show = from;
+    head = tonight === '@leftovers' ? (from ? `Leftover ${esc(soft(from.name))}` : 'Leftovers tonight') : 'Eating out tonight';
+    say = tonight === '@leftovers' ? `Reheat it in the Wonder Oven: bake pan, foil over the top but clear of the heating elements, 325°F, until it is hot all the way through.` : `Nothing to cook. ${nextLine}`;
+    acts = (tonight === '@leftovers' ? btn('We ate it', 'data-ateleft', 'btn wide') : '') + btn('Change', `data-pick="${today()}"`, 'btn line');
+  } else if (missed) {
+    const high = highHours(planned) && Date.now() + highHours(planned) * HOUR <= dinnerAt().getTime() + 1.25 * HOUR;
+    const quick = dinners(true).filter(x => leadMs(x) / HOUR <= hoursLeft + .25).sort((a, b) => (state.rot[b.id] ? 1 : 0) - (state.rot[a.id] ? 1 : 0) || missing(a).length - missing(b).length)[0];
+    head = `Too late for the ${esc(soft(r.name))} on low`;
+    say = high ? `On high it takes about ${hrs(highHours(r))}, so it would be ready near ${clock(new Date(Date.now() + highHours(r) * HOUR))}.` : `Started now it would not be ready until ${clock(new Date(Date.now() + cookMs(r)))}.${quick ? ` The Wonder Oven could do the ${esc(soft(quick.name))} in ${Math.round(leadMs(quick) / MIN)} minutes instead.` : ''}`;
+    acts = (high ? btn('It is on high now', `data-start="${r.id}" data-high="1"`, 'btn wide pot') : '') + (quick ? btn('Use the oven instead', `data-tonight="${quick.id}"`, high ? 'btn line' : 'btn wide oven') : '') + btn('Move it to tomorrow', `data-slide="${today()}"`, 'btn line') + btn('It is already on', `data-start-back="${r.id}"`, 'btn line') + btn('Change', `data-pick="${today()}"`, 'btn line');
+  } else if (planned) {
+    const at = dinnerAt() - leadMs(r);
+    head = esc(r.name);
+    big = Date.now() < at ? clockLine(at, r.oven ? 'until you start' : 'until it goes in') : '';
+    say = `${timing(r)} ${stock}`;
+    const highOnly = !r.oven && Date.now() > at && highHours(r) && !onHigh(r) && Date.now() <= dinnerAt() - highHours(r) * HOUR + 30 * MIN;
+    acts = r.oven ? btn('The food is in the oven', `data-start="${r.id}"`, 'btn wide oven') : highOnly ? btn('It is on high', `data-start="${r.id}" data-high="1"`, 'btn wide pot') + btn('It is on low', `data-start="${r.id}"`, 'btn line') : btn(`It is in the pot, on ${onHigh(r) ? 'high' : 'low'}`, `data-start="${r.id}" ${onHigh(r) ? 'data-high="1"' : ''}`, 'btn wide pot');
+    acts += btn('Recipe', `data-open="${r.id}"`, 'btn line') + btn('Change', `data-pick="${today()}"`, 'btn line');
+    lanes = lanesTonight(r, null, sideTonight());
+  } else if (ate) {
+    show = ate; head = 'Dinner is done'; say = nextLine;
+    acts = btn('Rate it', `data-open="${ate.id}"`, 'btn') + btn('Plan tomorrow', `data-pick="${week()[1].key}"`, 'btn line');
+  } else if (tooLate) {
+    show = null; head = 'Too late to cook tonight'; say = `Nothing in the pot or the oven can be ready near ${clock(dinnerAt())}. ${nextLine}`;
+    acts = btn('Have leftovers', `data-plan="${today()}" data-id="@leftovers"`, 'btn') + btn('Eating out', `data-plan="${today()}" data-id="@out"`, 'btn line') + btn('Pick a meal anyway', `data-pick="${today()}"`, 'btn line');
+  } else {
+    head = `Nothing planned. How about ${esc(soft(r.name))}?`;
+    say = `${timing(r)} ${need ? `You have ${haveCount(r)} of the ${r.ings.length} things it needs.` : 'Everything is in the kitchen.'}`;
+    acts = btn('Make this tonight', `data-tonight="${r.id}"`, 'btn wide') + (onRotation().length ? btn('Surprise me', `data-spin="${today()}"`, 'btn line') : '') + btn('Pick something else', `data-pick="${today()}"`, 'btn line');
+    lanes = lanesTonight(r, null, null);
+  }
+  const sd = !special && !ate && !tooLate && (cook || planned) && !r.oven ? sideTonight() : null;
+  const all = days(14), nextPlanned = all.slice(7).filter(d => state.plan[d.key]).length, jobs = thawTonight();
   return `
-  <section class="hq${cook ? ' live' + (r.oven ? ' oven' : '') : ''}">
-    <div class="hud"><span class="hud-dot"></span>${cook ? 'COOKING' : planned ? 'STANDING BY' : 'KITCHEN'} <span class="hud-sep">/</span> <span class="hud-clock">${clock(new Date())}</span><span class="hud-r">DINNER ${clock(dinnerAt())}</span></div>
-    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
-    <div class="hq-top">${g}<div class="panel">${body}</div></div>
-    ${dayline(startAt, readyAt)}
+  <section class="hero ${cook ? 'cooking ' : ''}${show ? vessel(show) : 'none'}">
+    <div class="stage" ${show ? `data-clip="${show.id}"` : ''}>${show ? pic(show, true) : `<img class="dish" src="food/pot.webp?v=1" width="720" height="540" alt="">`}${sd ? `<div class="with">${pic(sd)}</div>` : ''}${cook || sideCooking() ? '<canvas class="steam" aria-hidden="true"></canvas>' : ''}</div>
+    <h2>${head}</h2>
+    ${extra}${big}
+    <p class="when">${say}</p>
+    ${dinnerLine(lanes)}
+    <div class="acts">${acts}</div>
+    ${cook || planned ? (missed ? '' : sideRow(r, cook)) : ''}
   </section>
-  ${jobs.length ? `<p class="little jobs alert"><span class="tag alert">TO DO</span><b>One job tonight.</b> ${jobs.map(x => esc(thawLine(x))).join(' ')}</p>` : ''}
+  ${jobs.length ? `<p class="callout"><b>Before bed:</b> ${esc(jobs.map(thawLine).join(' ').replace(/^M/, 'm'))}</p>` : ''}
   ${setupCard()}
 
-  ${stats()}
-
-  <section class="board"><header><span class="tag plan">PLAN</span><p class="kicker">This week</p><h2>${week().filter(d => state.plan[d.key]).length} of 7 nights planned</h2></header>
-  ${weekBars()}
-  ${history()}
-  ${all.slice(0, 7).some(d => !state.plan[d.key]) ? `<button class="btn brass wide autopilot" data-autoplan="this"><span class="ap-icon" aria-hidden="true"></span>Autopilot the open nights</button>` : ''}
-  <details class="rows"><summary>Night by night</summary><ul class="days">${all.slice(0, 7).map(dayRow).join('')}</ul></details>
+  <section class="block"><h2>This week</h2>
+    <ul class="nights">${all.slice(0, 7).map(dayRow).join('')}</ul>
+    ${all.slice(0, 7).some(d => !state.plan[d.key]) ? btn('Plan the open nights for me', 'data-autoplan="this"', 'btn wide') : ''}
+    ${weekFood()}
+    <button class="btn line wide" data-next-week aria-expanded="${showNext}">${showNext ? 'Hide next week' : `Next week${nextPlanned ? `, ${nextPlanned} planned` : ''}`}</button>
+    ${showNext ? `<ul class="nights">${all.slice(7).map(dayRow).join('')}</ul>${all.slice(7).some(d => !state.plan[d.key]) ? btn('Plan next week for me', 'data-autoplan="next"', 'btn wide') : ''}` : ''}
   </section>
 
+  ${fridgeBlock()}
   ${picks()}
-  ${shop.items.length ? `<button class="btn wide" data-tab="list">${shop.items.length} ${shop.items.length === 1 ? 'thing' : 'things'} to buy, about ${money(Math.min(shop.w, shop.i))}</button>` : ''}
-  <button class="btn line wide" data-next-week aria-expanded="${showNext}">${showNext ? 'Hide next week' : `Next week${nextPlanned ? `: ${nextPlanned} planned` : ''}`}</button>
-  ${showNext ? `<h2 class="shelf">Next week</h2>
-  <ul class="days">${all.slice(7).map(dayRow).join('')}</ul>
-  ${all.slice(7).some(d => !state.plan[d.key]) ? `<button class="btn line wide" data-autoplan="next">Plan next week for me</button>` : ''}` : ''}
+  ${prepBlock()}
 
-  <h2 class="shelf">Weekend prep</h2>
-  ${prepList().length ? `<ul class="days">${prepList().map(p => `<li><button class="day prep" data-open="${p.id}">
-      <span class="thumb">${pic(p)}</span><span class="meal">${esc(p.name)}<small>${p.kind ? esc(p.method) : 'Freezer pack'}${prepMissing(p) ? `, ${prepMissing(p)} to buy` : ', ready to make'}</small></span></button></li>`).join('')}</ul>`
-    : `<p class="note">Pick breakfasts and snacks for ${KID} to batch on Saturday or Sunday, or dinners to bag up raw as freezer packs. What they need goes on the shopping list.</p>`}
-  <div class="snap gap"><button class="btn line" data-goto="breakfast">Choose breakfasts and snacks</button><button class="btn line" data-goto-packs>Choose freezer packs</button></div>
-  ${stashed.length || packed.length ? `<h2 class="shelf">Made and waiting</h2>
-  <ul class="days">${packed.map(id => { const p = recipe(id);
-    return `<li class="dayrow"><button class="day prep" data-open="${p.id}"><span class="thumb">${pic(p)}</span>
-      <span class="meal">${esc(p.name)}<small>Freezer pack, frozen ${shortDate(state.packs[id])}. Needs ${thawDays(p) > 1 ? 'two nights' : 'a night'} in the fridge first.</small></span></button>
-      <button class="swap" data-unpack="${p.id}" aria-label="The ${esc(p.name)} freezer pack is used up">Used</button></li>`; }).join('')}${stashed.map(id => { const p = recipe(id); const made = new Date(state.stash[id] + 'T12:00:00');
-    return `<li class="dayrow"><button class="day prep" data-open="${p.id}"><span class="thumb">${pic(p)}</span>
-      <span class="meal">${esc(p.name)}<small>Made ${made.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}. ${esc(p.keeps)}</small></span></button>
-      <button class="swap" data-gone="${p.id}" aria-label="${esc(p.name)} is all gone">All gone</button></li>`; }).join('')}</ul>` : ''}
-
-  <h2 class="shelf">Stock the kitchen</h2>
-  <div class="snap">
-    <button class="btn" data-snap="pantry">Photograph the fridge or pantry</button>
-    <button class="btn line" data-snap="receipt">Photograph a receipt</button>
-  </div>
-
-  ${recent.length ? `<h2 class="shelf">Lately</h2>
-  <ul class="lately">${recent.map(actRow).join('')}</ul>
-  ${state.acts.length > 5 ? `<button class="link" data-acts>See everything lately</button>` : ''}` : ''}
-
+  <section class="block"><h2>Stock the kitchen</h2>
+    <p class="note">Photograph the fridge, the pantry or a receipt, and Simmer ticks off what it sees.</p>
+    <div class="acts even"><button class="btn line" data-snap="pantry">${ICON.camera} Pantry photo</button><button class="btn line" data-snap="receipt">${ICON.camera} Receipt photo</button></div>
+  </section>
+  ${cooked()}
   <div class="foot">
     <button class="link" data-dinner>Dinner at ${clock(dinnerAt())}</button>
+    <button class="link" data-eaters>We eat ${eats()} servings a night</button>
+    <button class="link" data-morning>Alerts are ${pushIsOn() ? 'on' : 'off'}</button>
     <button class="link" data-share-app>Add another phone</button>
-  </div>
-  <div class="foot">
-    <button class="link" data-morning>Alerts: ${pushIsOn() ? 'on' : 'off'}</button>
-    <button class="link" data-who-ask>${who ? `This phone: ${esc(who)}` : 'Name this phone'}</button>
+    <button class="link" data-who-ask>${who ? `This is ${esc(who)}'s phone` : 'Name this phone'}</button>
   </div>`;
 }
 let showNext = false;
-// Steam over the dish while it cooks.
-const VAPOR = `<svg class="vapor" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
-  <path d="M78 96c-10-14 10-22 0-36s10-22 0-34"/><path d="M100 100c-10-14 10-22 0-36s10-22 0-34"/><path d="M122 96c-10-14 10-22 0-36s10-22 0-34"/></g></svg>`;
+// Every ingredient this week's dinners use, one tick each: green is in the house, coral is still to buy.
+function weekFood() {
+  const seen_ = new Map();
+  for (const d of week()) { const r = recipe(state.plan[d.key]); if (!r) continue; for (const [id] of [...r.ings, ...(sideOf(state.sides[d.key])?.ings || [])]) seen_.set(id, !!state.have[id]); }
+  if (!seen_.size) return '';
+  const list = [...seen_.values()].sort((a, b) => b - a), got = list.filter(Boolean).length, shop = shopping();
+  return `<button class="weekfood" data-tab="list"><span><b>${got} of ${list.length}</b> ingredients for this week are in the house.</span>
+    <svg viewBox="0 0 ${list.length * 10 - 3} 20" preserveAspectRatio="none" aria-hidden="true">${list.map((h, n) => `<rect class="${h ? 'have' : 'need'}" x="${n * 10}" width="7" height="20" rx="2"/>`).join('')}</svg>
+    <span>${shop.items.length ? `${plural(shop.items.length, 'thing')} to buy, about ${money(Math.min(shop.w, shop.i))} at ${shop.w <= shop.i ? 'Walmart' : 'Ingles'}.` : 'Nothing to buy.'}</span></button>`;
+}
+// Leftovers in the fridge, with the last day to eat them (three days, the short end of the USDA's three to four).
+function fridgeBlock() {
+  const list = Object.entries(state.fridge).map(([id, f]) => ({ r: recipe(id), f, by: addDays(f.day, 3) })).filter(x => x.r).sort((a, b) => (a.by < b.by ? -1 : 1));
+  if (!list.length) return '';
+  const say = by => { const n = Math.round((new Date(by) - new Date(today())) / 864e5); return n < 0 ? 'Past its days. Throw it out.' : n === 0 ? 'Eat it today.' : n === 1 ? 'Eat it by tomorrow.' : `Eat it by ${new Date(by + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' })}.`; };
+  return `<section class="block"><h2>In the fridge</h2><ul class="nights">${list.map(({ r, f, by }) => `<li class="night left${by <= today() ? ' soon' : ''}"><button class="nb" data-planleft="${r.id}"><span class="nt">${pic(r)}</span><span class="nm">Leftover ${esc(soft(r.name))}<small>${plural(f.n, 'serving')}. ${say(by)}</small></span></button><button class="swap text" data-goneleft="${r.id}" aria-label="The leftover ${esc(r.name)} is gone">Gone</button></li>`).join('')}</ul></section>`;
+}
+function prepBlock() {
+  const stashed = Object.keys(state.stash).filter(recipe), packed = Object.keys(state.packs).filter(recipe), prep = prepList();
+  return `<section class="block"><h2>Weekend prep</h2>
+    ${prep.length ? `<ul class="nights">${prep.map(p => `<li class="night"><button class="nb" data-open="${p.id}"><span class="nt">${pic(p)}</span><span class="nm">${esc(p.name)}<small>${p.kind ? esc(p.method) : 'Freezer pack'}. ${prepMissing(p) ? `${prepMissing(p)} to buy.` : 'Ready to make.'}</small></span></button></li>`).join('')}</ul>` : `<p class="note">Batch breakfasts and snacks for ${KID}, or bag up dinners raw for the freezer. What they need goes on the list.</p>`}
+    <div class="acts even"><button class="btn line" data-goto="breakfast">${KID}'s food</button><button class="btn line" data-goto-packs>${ICON.snow} Freezer packs</button></div>
+    ${stashed.length || packed.length ? `<h3>Made and waiting</h3><ul class="nights">${packed.map(id => { const p = recipe(id); return `<li class="night"><button class="nb" data-open="${p.id}"><span class="nt">${pic(p)}</span><span class="nm">${esc(p.name)}<small>Freezer pack from ${shortDate(state.packs[id])}. Needs ${thawDays(p) > 1 ? 'two nights' : 'a night'} in the fridge first.</small></span></button><button class="swap text" data-unpack="${p.id}" aria-label="The ${esc(p.name)} freezer pack is used up">Used</button></li>`; }).join('')}
+      ${stashed.map(id => { const p = recipe(id); return `<li class="night"><button class="nb" data-open="${p.id}"><span class="nt">${pic(p)}</span><span class="nm">${esc(p.name)}<small>Made ${shortDate(state.stash[id])}. ${esc(p.keeps)}</small></span></button><button class="swap text" data-gone="${p.id}" aria-label="${esc(p.name)} is all gone">Gone</button></li>`; }).join('')}</ul>` : ''}</section>`;
+}
+// The last eight weeks, one plate per dinner cooked, colored by what cooked it.
+function cooked() {
+  const wk = Array.from({ length: 8 }, () => []), now = new Date(today() + 'T12:00:00');
+  for (const l of state.log) { const back = Math.floor((now - new Date(l.day + 'T12:00:00')) / (7 * 864e5)), r = recipe(l.id); if (back >= 0 && back < 8 && !r?.kind) wk[7 - back].push(vessel(r)); }
+  const total = wk.flat().length, recent = [...state.acts].reverse().slice(0, 4);
+  if (!total && !recent.length) return '';
+  const top = Math.max(4, ...wk.map(w => w.length)), H = top * 17 + 22;
+  return `<section class="block"><h2>Lately</h2>
+    ${total ? `<p class="note">${plural(total, 'dinner')} cooked at home in eight weeks: ${wk.flat().filter(v => v === 'pot').length} in the pot, ${wk.flat().filter(v => v === 'oven').length} in the oven.</p>
+    <svg class="plates" viewBox="0 0 336 ${H}" role="img" aria-label="Dinners cooked each week for eight weeks: ${wk.map(w => w.length).join(', ')}">${wk.map((w, i) => `${w.map((v, k) => `<circle class="${v} d${(i + k) % 8}" cx="${i * 42 + 21}" cy="${H - 30 - k * 17}" r="7"/>`).join('')}<text x="${i * 42 + 21}" y="${H - 5}" text-anchor="middle">${i === 7 ? 'Now' : 7 - i + 'w'}</text>`).join('')}</svg>` : ''}
+    ${recent.length ? `<ul class="lately">${recent.map(actRow).join('')}</ul>${state.acts.length > 4 ? '<button class="link" data-acts>See everything</button>' : ''}` : ''}</section>`;
+}
+// The best dinner for the next open night, with the reasons in plain words.
+function picks() {
+  const open = week().find(d => !state.plan[d.key] && !(d.i === 0 && (cookingNow() || (dinnerAt() - Date.now()) / HOUR < 0.6)));
+  if (!open || open.i === 0) return ''; // tonight's suggestion is already at the top
+  const used = new Set(Object.values(state.plan));
+  const ranked = allDinners().filter(r => !used.has(r.id)).map(r => ({ r, f: fit(r) })).sort((a, b) => b.f.score - a.f.score).slice(0, 3);
+  if (!ranked.length) return '';
+  const when = open.i === 1 ? 'tomorrow' : wd(open, 'long');
+  return `<section class="block"><h2>Good for ${when}</h2><ul class="cards">${ranked.slice(0, 2).map(({ r }) => recipeRow(r, `data-open="${r.id}"`)).join('')}</ul>
+    ${btn(`Plan the ${esc(soft(ranked[0].r.name))}`, `data-plan="${open.key}" data-id="${ranked[0].r.id}"`, 'btn line wide')}</section>`;
+}
 // One short prompt at a time for a phone that is new to Simmer: whose it is, then the home screen, then alerts.
 const hinted = k => { try { return localStorage.getItem('simmer.hint.' + k) === '1'; } catch { return true; } };
 function setupCard() {
@@ -717,7 +839,7 @@ function setupCard() {
   const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent), asApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   if (iPhone && !asApp && !hinted('home')) return `<div class="whose hint"><p><b>Put Simmer on your home screen.</b> Tap the Share button at the bottom of Safari, then Add to Home Screen. It opens like an app from there, and alerts only work that way.</p>
     <div class="acts"><button class="btn small line" data-hint="home">Got it</button></div></div>`;
-  if ((asApp || !iPhone) && canPush() && !pushIsOn() && !hinted('alerts')) return `<div class="whose hint"><p><b>Want a nudge when the pot needs to go on?</b> Simmer can send the morning plan, a reminder to start the pot, and a reminder the night before to thaw the meat.</p>
+  if ((asApp || !iPhone) && canPush() && !pushIsOn() && !hinted('alerts')) return `<div class="whose hint"><p><b>Want a nudge at the right moment?</b> Simmer can send the morning plan, when to start the pot or the oven, when to turn something, and what to thaw the night before.</p>
     <div class="acts"><button class="btn small" data-morning>Set up alerts</button><button class="btn small line" data-hint="alerts">Not now</button></div></div>`;
   return '';
 }
@@ -733,8 +855,9 @@ function slide(key) {
     const to = all[n].key, from = all[n - 1].key;
     state.plan[to] = state.plan[from];
     if (state.left[from]) state.left[to] = state.left[from]; else delete state.left[to];
+    if (state.sides[from]) state.sides[to] = state.sides[from]; else delete state.sides[to];
   }
-  delete state.plan[key]; delete state.left[key];
+  delete state.plan[key]; delete state.left[key]; delete state.sides[key];
   note(`moved ${soft(name)} ${at === 0 ? 'to tomorrow' : 'a day later'}`);
   save(); closeSheet(); render();
   toast(end - at > 1 ? `Moved. ${end - at} dinners slid back a day.` : at === 0 ? 'Moved to tomorrow' : 'Moved a day later', undo);
@@ -743,19 +866,16 @@ const shortDate = key => new Date(key + 'T12:00:00').toLocaleDateString('en-US',
 const prepMissing = p => (p.kind ? missing(p).length : p.ings.filter(([id]) => !p.pack.includes(id) && !state.have[id]).length);
 const actRow = a => `<li><span><b>${a.w ? (a.w === who ? 'You' : esc(a.w)) : 'Someone'}</b> ${esc(actText(a))}</span><small>${ago(a.t)}</small></li>`;
 function dayRow(d) {
-  return dayRow_(d).replace('<li class="dayrow">', `<li class="dayrow${justSet.has(d.key) ? ' just' : ''}">`).replace(/^<li>/, `<li${justSet.has(d.key) ? ' class="just"' : ''}>`);
-}
-function dayRow_(d) {
-  const v = state.plan[d.key], p = recipe(v);
-  if (SPECIAL[v]) return `<li class="dayrow"><button class="day" ${v === '@leftovers' && !leftName(d.key) ? `data-leftrow="${d.key}"` : `data-pick="${d.key}"`} aria-label="${dayName(d)}: ${SPECIAL[v]}. ${esc(specialNote(v, d.key))}.">
-    <span class="dn">${dayShort(d)}</span><span class="thumb">${BOX}</span><span class="meal">${SPECIAL[v]}<small>${esc(specialNote(v, d.key))}</small></span></button>
-    <button class="swap" data-pick="${d.key}" aria-label="Change dinner for ${dayName(d)}">Change</button></li>`;
-  return p
-    ? `<li class="dayrow"><button class="day" data-open="${p.id}" aria-label="${dayName(d)}: ${esc(p.name)}. Open the recipe.">
-        <span class="dn">${dayShort(d)}</span><span class="thumb">${pic(p)}</span>
-        <span class="meal">${esc(p.name)}<small>${packOn(p, d.key) ? 'freezer pack, ' : ''}${missingOn(p, d.key).length ? missingOn(p, d.key).length + ' to buy' : 'ready to cook'}</small></span></button>
-        <button class="swap" data-pick="${d.key}" aria-label="Change dinner for ${dayName(d)}">Change</button></li>`
-    : `<li><button class="day" data-pick="${d.key}" aria-label="${dayName(d)}: add a meal"><span class="dn">${dayShort(d)}</span><span class="thumb empty"></span><span class="meal none">Add a meal</span></button></li>`;
+  const v = state.plan[d.key], p = recipe(v), just = justSet.has(d.key) ? ' just' : '', day = `<span class="nd">${d.i === 0 ? 'Today' : wd(d, 'short')}${d.i > 6 ? `<small>${d.date.getDate()}</small>` : ''}</span>`;
+  const swap = `<button class="swap" data-pick="${d.key}" aria-label="Change dinner for ${dayName(d)}">${ICON.swap}</button>`;
+  if (SPECIAL[v]) { const from = recipe(state.left[d.key]);
+    return `<li class="night left${just}"><button class="nb" ${v === '@leftovers' ? `data-leftrow="${d.key}"` : `data-pick="${d.key}"`} aria-label="${dayName(d)}: ${SPECIAL[v]}. ${esc(specialNote(v, d.key))}.">${day}
+      <span class="nt">${from ? pic(from) : ''}</span><span class="nm">${from ? `Leftover ${esc(soft(from.name))}` : SPECIAL[v]}<small>${from ? 'Nothing to cook.' : `${esc(specialNote(v, d.key))}.`}</small></span></button>${swap}</li>`; }
+  if (!p) return `<li class="night open${just}"><button class="nb" data-pick="${d.key}" aria-label="${dayName(d)}: add a meal">${day}<span class="nt"><i class="empty">${ICON.plus}</i></span><span class="nm">Add a dinner</span></button></li>`;
+  const miss = missingOn(p, d.key).length, sd = sideOf(state.sides[d.key]), dinner = dinnerAt(); 
+  return `<li class="night ${vessel(p)}${just}"><button class="nb" data-open="${p.id}" aria-label="${dayName(d)}: ${esc(p.name)}. Open the recipe.">${day}
+    <span class="nt">${pic(p)}</span><span class="nm">${esc(p.name)}${sd ? `<em>with ${esc(soft(sd.name))}</em>` : ''}
+    <small><i class="v">${ICON[vessel(p)]}</i>${p.oven ? 'Start at' : 'On by'} ${clock(new Date(dinner - leadMs(p)))}${packOn(p, d.key) ? ', from the freezer' : ''}${miss ? `, <b>${miss} to buy</b>` : ''}</small></span></button>${swap}</li>`;
 }
 
 const FILTERS = [['all', 'All'], ['rotation', 'On rotation'], ['ranked', 'Top rated'], ['mine', 'Yours'], ['kid', `${KID} eats it`], ['pack', 'Freezer packs'], ['quick', 'Least prep'], ['allday', 'All day, 8+ hrs'], ['ready', 'Have everything'], ['protein', 'Most protein'], ['few', 'Fewest things']];
@@ -776,21 +896,18 @@ function narrow(list, f) {
   if (f === 'few') list = [...list].sort((a, b) => a.ings.length - b.ings.length);
   return { list, empty };
 }
-// The big "add your own" card at the top of a shelf: her recipes are what the rotation is built from.
-const ownCard = oven => `<button class="owncard" data-own="${oven ? 'oven' : 'slow'}"><span class="plus" aria-hidden="true">+</span>
-  <span><b>Add your own recipe</b><small>From a card, a cookbook, a website or Pinterest. It goes straight on rotation.</small></span></button>`;
+// Her recipes are what the rotation is built from, so adding one sits at the top of every shelf.
+const ownCard = oven => `<button class="btn line wide" data-own="${oven ? 'oven' : 'slow'}">${ICON.plus} Add your own recipe</button>`;
 const starText = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
 
 function recipeRow(r, attr, rank) {
   const m = missing(r).length;
-  const tags = [r.oven && tab !== 'oven' ? 'Wonder Oven' : '', state.rot[r.id] ? 'On rotation' : '', starText(state.rate[r.id]), state.kid[r.id] === 'yes' ? `${KID} eats it` : '', state.packs[r.id] ? 'Pack in the freezer' : '', madeText(r.id), r.mine ? 'Yours' : ''].filter(Boolean);
-  return `<li><button class="card" ${attr}>
-    <span class="thumb">${pic(r)}</span>
-    <span class="txt"><span class="name">${rank ? rank + '. ' : ''}${esc(r.name)}</span>
-      ${tags.length ? `<span class="tags">${tags.map(t => `<i>${t}</i>`).join('')}</span>` : ''}
-      <span class="meta">${r.kind ? `${esc(r.method)}. Makes ${esc(r.makes)}` : r.oven ? `${r.prep ? r.prep + ' min prep, ' : ''}${esc(r.mode)} ${r.temp}°F for ${r.mins} min, ${r.protein} g protein` : `${r.prep ? r.prep + ' min prep, ' : ''}${r.hours} hrs on low, ${r.protein} g protein`}</span>
-      <span class="have ${m ? '' : 'ok'}">${m ? `You have ${haveCount(r)} of ${r.ings.length}` : 'You have everything'}${r.kind ? '' : ` · ${money(costOf(r))}/serving`}</span>
-      ${r.kind || r.idea ? '' : (f => `<span class="meter"><svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="4" rx="2" class="m-track"/><rect width="${f.score}" height="4" rx="2" class="m-bar"/></svg><small>${f.score}/99</small></span>`)(fit(r))}</span>
+  return `<li><button class="tile ${r.kind ? 'kid' : vessel(r)}" ${attr}>
+    <span class="plate">${pic(r)}${state.rot[r.id] ? `<i class="onrot" title="On rotation">${ICON.turn}</i>` : ''}${rank ? `<i class="rank">${rank}</i>` : ''}</span>
+    <span class="name">${esc(r.name)}</span>
+    <span class="how">${r.kind ? esc(r.makes) : r.oven ? `<i class="v">${ICON.oven}</i>${r.mins} min` : `<i class="v">${ICON.pot}</i>${hrs(r.hours)}`}${r.mine ? ', yours' : ''}</span>
+    ${state.rate[r.id] ? `<span class="stars" aria-label="${plural(state.rate[r.id], 'star')}">${starText(state.rate[r.id])}</span>` : ''}
+    <span class="stock ${m ? '' : 'ok'}">${m ? `Have ${haveCount(r)} of ${r.ings.length}` : 'Have everything'}</span>
   </button></li>`;
 }
 
@@ -799,167 +916,151 @@ const SHELVES = [['dinner', 'Dinners'], ['breakfast', `${KID}'s breakfasts`], ['
 const loved = (a, b) => (state.rot[b.id] ? 1 : 0) - (state.rot[a.id] ? 1 : 0) || (state.rate[b.id] || 0) - (state.rate[a.id] || 0);
 
 function recipesView() {
-  const finder = `<label class="find"><span>Find a recipe</span><input id="find" type="search" autocomplete="off" enterkeyhint="search"></label>`;
+  const finder = `<label class="find"><span class="vh">Find a recipe</span><input id="find" type="search" autocomplete="off" enterkeyhint="search" placeholder="Find a recipe"></label>`;
   const shelves = `<div class="seg" role="group" aria-label="Kind of recipe">${SHELVES.map(([id, label]) =>
     `<button data-shelf="${id}" aria-pressed="${shelfKind === id}">${label}</button>`).join('')}</div>${finder}`;
   const waiting = RECIPES.filter(r => r.idea).length;
   const more = canWrite ? `${waiting ? `<button class="btn wide ideas" data-back-ideas>See the ${waiting} new ${waiting === 1 ? 'recipe' : 'recipes'} again</button>` : ''}<button class="btn line wide ideas" data-ideas="${shelfKind}">Give me new ideas</button>` : '';
   if (shelfKind !== 'dinner') {
     const list = RECIPES.filter(r => r.kind === shelfKind && !r.idea && !r.oven).sort(loved);
-    return `${shelves}${ownCard(false)}
+    return `${shelves}
     <p class="note">Make a batch on the weekend and keep it in the fridge or freezer. Nothing here has added sugar. More for ${KID} in the Oven tab.</p>
-    <ul class="cards">${list.map(r => recipeRow(r, `data-open="${r.id}"`)).join('')}</ul>${more}`;
+    <ul class="cards">${list.map(r => recipeRow(r, `data-open="${r.id}"`)).join('')}</ul>${ownCard(false)}${more}`;
   }
   const { list, empty } = narrow(dinners(false), filter);
   const rotN = onRotation(false).length;
-  return `${shelves}${ownCard(false)}
+  return `${shelves}
   <div class="chips" role="group" aria-label="Filter dinners">
     ${FILTERS.map(([id, label]) => `<button class="chip" data-filter="${id}" aria-pressed="${filter === id}">${label}${id === 'rotation' && rotN ? ` <small>${rotN}</small>` : ''}</button>`).join('')}
   </div>
   ${filter === 'rotation' && list.length ? `<button class="btn wide spin" data-spin="next" data-from="slow">Surprise me from the rotation</button>` : ''}
   ${filter === 'pack' ? `<p class="note">These can be bagged up raw and frozen, then tipped into the pot on a busy day. Open one for how.</p>` : ''}
   ${list.length ? `<ul class="cards">${list.map((r, n) => recipeRow(r, `data-open="${r.id}"`, filter === 'ranked' ? n + 1 : 0)).join('')}</ul>` : `<p class="note">${empty}</p>`}
-  ${more}`;
+  ${ownCard(false)}${more}`;
 }
 
 // ---------------------------------------------------------------- the Wonder Oven
 
 let ovenKind = 'dinner', ovenFilter = 'all', showGuide = false;
-// A countertop oven drawn in code: the elements glow and steam drifts up while the page is open.
-const OVEN_ART = `<svg class="ovenart" viewBox="0 0 200 120" aria-hidden="true">
-  <rect x="0" y="104" width="200" height="16" fill="#6E4A2E"/><rect x="0" y="104" width="200" height="3" fill="#8A6140"/>
-  <g class="steam"><path d="M70 30c-6-8 6-12 0-20" /><path d="M86 30c-6-8 6-12 0-20" /><path d="M102 30c-6-8 6-12 0-20" /></g>
-  <rect x="30" y="34" width="140" height="70" rx="12" fill="#3F5A66"/><rect x="30" y="34" width="140" height="70" rx="12" fill="none" stroke="#5E7C88" stroke-width="2"/>
-  <rect x="40" y="44" width="92" height="50" rx="6" fill="#1E2629"/>
-  <rect class="glow" x="44" y="48" width="84" height="42" rx="4" fill="#E8913A"/>
-  <path class="el" d="M48 52h76M48 86h76" stroke="#FFB35C" stroke-width="2.5" stroke-linecap="round"/>
-  <rect x="62" y="70" width="48" height="12" rx="3" fill="#C98F4E"/><circle cx="74" cy="72" r="4" fill="#8A5A34"/><circle cx="90" cy="73" r="4" fill="#8A5A34"/><circle cx="102" cy="71" r="3" fill="#5c8a40"/>
-  <g fill="#E9E1D2"><circle class="knob k1" cx="152" cy="52" r="7"/><circle class="knob k2" cx="152" cy="70" r="7"/><circle class="knob k3" cx="152" cy="88" r="7"/></g>
-  <g stroke="#3F5A66" stroke-width="2" stroke-linecap="round"><path class="tick t1" d="M152 52v-5"/><path class="tick t2" d="M152 70v-5"/><path class="tick t3" d="M152 88v-5"/></g>
-  <path d="M38 104v4M162 104v4" stroke="#111" stroke-width="4"/>
-</svg>`;
 // The three dials, turned to what a recipe needs: mode, temperature and time.
 const MODES = ['Toast', 'Bake', 'Roast', 'Air fry', 'Broil', 'Reheat'];
 function dials(r) {
   const turn = (n, lo, hi) => Math.round(-135 + 270 * Math.max(0, Math.min(1, (n - lo) / (hi - lo))));
-  const k = (label, value, deg, delay) => `<div class="dial"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#E9E1D2" stroke="#B4873A" stroke-width="1.5"/>
-    <g transform="rotate(${deg} 20 20)"><animateTransform attributeName="transform" type="rotate" from="-135 20 20" to="${deg} 20 20" dur="1.2s" begin="${delay}s" fill="freeze" calcMode="spline" keySplines=".2 .8 .2 1" keyTimes="0;1"/><path d="M20 20V6" stroke="#232D31" stroke-width="3" stroke-linecap="round"/></g><circle cx="20" cy="20" r="3" fill="#232D31"/></svg><b>${esc(value)}</b><small>${label}</small></div>`;
+  const ticks = Array.from({ length: 11 }, (_, n) => { const a = (-135 + 27 * n - 90) * Math.PI / 180; return `M${(40 + Math.cos(a) * 33).toFixed(1)} ${(40 + Math.sin(a) * 33).toFixed(1)}L${(40 + Math.cos(a) * 37).toFixed(1)} ${(40 + Math.sin(a) * 37).toFixed(1)}`; }).join('');
+  const k = (label, value, deg, delay) => `<div class="dial"><svg viewBox="0 0 80 80" aria-hidden="true"><path class="dt" d="${ticks}"/><circle class="df" cx="40" cy="40" r="28"/>
+    <g transform="rotate(${deg} 40 40)">${calm() ? '' : `<animateTransform attributeName="transform" type="rotate" from="-135 40 40" to="${deg} 40 40" dur="1.1s" begin="${delay}s" fill="freeze" calcMode="spline" keySplines=".2 .8 .2 1" keyTimes="0;1"/>`}<path class="dh" d="M40 36V17"/></g></svg><b>${esc(value)}</b><small>${label}</small></div>`;
   return `<div class="dials" role="img" aria-label="Set the Wonder Oven to ${esc(ovenSet(r))}">${k('Mode', r.mode, -135 + 54 * Math.max(0, MODES.indexOf(r.mode)), .15)}${k('Temperature', r.temp + '°F', turn(r.temp, 200, 450), .35)}${k('Timer', r.mins + ' min', turn(r.mins, 0, 60), .55)}</div>
-  ${r.steam ? '<p class="safe">Steam: once it has heated, pour the steam cup of water into the opening on top. It keeps the meat juicy.</p>' : ''}`;
+  ${r.steam ? '<p class="tip"><b>Steam:</b> once it is hot, pour 2 teaspoons of water into the opening on top. That is the most it takes at one time.</p>' : ''}
+  ${r.mins < 10 ? '<p class="tip"><b>Short time:</b> turn the timer past 10 first, then back to the minutes you want.</p>' : ''}
+  ${r.mins > 60 ? '<p class="tip"><b>Long time:</b> the timer stops at 60 minutes, so turn it again.</p>' : ''}
+  ${cuesOf(r).length ? `<p class="tip"><b>Simmer will tell you when:</b> ${cuesOf(r).map(([m, t]) => `at ${m} minutes, ${esc(t.charAt(0).toLowerCase() + t.slice(1).replace(/\.$/, ''))}`).join('; ')}.</p>` : ''}`;
 }
 function ovenView() {
-  const seg = `<div class="seg" role="group" aria-label="Kind of recipe"><button data-oshelf="dinner" aria-pressed="${ovenKind === 'dinner'}">Dinners</button><button data-oshelf="kid" aria-pressed="${ovenKind === 'kid'}">${KID}'s food</button></div>`;
-  const finder = `<label class="find"><span>Find a Wonder Oven recipe</span><input id="find" type="search" autocomplete="off" enterkeyhint="search"></label>`;
+  const seg = `<div class="seg" role="group" aria-label="Kind of recipe"><button data-oshelf="dinner" aria-pressed="${ovenKind === 'dinner'}">Dinners</button><button data-oshelf="side" aria-pressed="${ovenKind === 'side'}">Sides</button><button data-oshelf="kid" aria-pressed="${ovenKind === 'kid'}">${KID}'s food</button></div>`;
+  const finder = `<label class="find"><span class="vh">Find a Wonder Oven recipe</span><input id="find" type="search" autocomplete="off" enterkeyhint="search" placeholder="Find an oven recipe"></label>`;
   const waiting = RECIPES.filter(r => r.idea).length;
-  const more = canWrite ? `${waiting ? `<button class="btn wide ideas" data-back-ideas>See the ${waiting} new ${waiting === 1 ? 'recipe' : 'recipes'} again</button>` : ''}<button class="btn line wide ideas" data-ideas="${ovenKind === 'kid' ? 'snack' : 'dinner'}" data-oven>Give me new Wonder Oven ideas</button>` : '';
+  const more = canWrite && ovenKind !== 'side' ? `${waiting ? `<button class="btn wide ideas" data-back-ideas>See the ${waiting} new ${waiting === 1 ? 'recipe' : 'recipes'} again</button>` : ''}<button class="btn line wide ideas" data-ideas="${ovenKind === 'kid' ? 'snack' : 'dinner'}" data-oven>Give me new Wonder Oven ideas</button>` : '';
   const rot = onRotation(true);
-  const hero = `<section class="ovenhero">${OVEN_ART}<div><p class="kicker">Wonder Oven</p><h2>Dinner in about half an hour</h2>
-    <p class="when">${dinners(true).length} dinners and ${RECIPES.filter(r => r.oven && r.kind && !r.idea).length} things for ${KID}, all to your rules: no sugar, low prep, few ingredients.</p>
-    ${rot.length ? `<button class="btn brass" data-spin="next" data-from="oven">Surprise me from the oven rotation</button>` : ''}</div></section>`;
-  const guide = `<button class="link guidebtn" data-guide aria-expanded="${showGuide}">${showGuide ? 'Hide the Wonder Oven cheat sheet' : 'Wonder Oven cheat sheet'}</button>
+  const hero = `<section class="ovenhero"><img src="food/oven.webp?v=1" width="640" height="480" alt=""><div>
+    <p class="when">Dinner in about half an hour, or a vegetable to go with the pot.</p>
+    ${rot.length ? btn('Surprise me from the oven rotation', 'data-spin="next" data-from="oven"', 'btn oven wide') : ''}</div></section>`;
+  const guide = `<button class="btn line wide" data-guide aria-expanded="${showGuide}">${showGuide ? 'Hide the cheat sheet' : 'Wonder Oven cheat sheet'}</button>
   ${showGuide ? `<div class="guide">
-    <p><b>Three dials:</b> mode, temperature (200 to 450°F) and a timer that runs up to 60 minutes. It heats in about 4 minutes, so put the food in once it is hot.</p>
-    <p><b>Air fry</b> for crispy: drumsticks, nuggets, fries. <b>Roast</b> for one-pan dinners. <b>Bake</b> for egg squares, meatballs and anything in sauce. <b>Toast</b> and <b>Broil</b> to melt cheese on top. <b>Reheat</b> for leftovers.</p>
-    <p><b>Steam cup:</b> after it heats, pour the cup of water into the opening on top. Use it for chicken breasts, pork and roasts so they stay juicy. Skip it when you want crispy.</p>
-    <p><b>The dials are close, not exact.</b> A meat thermometer is the sure check: chicken and turkey 165°F, ground meat 160 to 165°F, pork 145°F, salmon 145°F.</p>
-    <p><b>A regular oven recipe:</b> same temperature, but start checking 5 to 10 minutes early. <b>An air fryer recipe:</b> same temperature and time on Air fry.</p>
-    <p><b>Slow cooker leftovers:</b> into the bake pan, covered with foil, Reheat at 350°F for 10 to 15 minutes, until hot all the way through.</p>
+    <p><b>No parchment.</b> The manual rules out parchment, baking paper and paper cups inside this oven. Oil the pan instead. Foil is fine on or under food as long as it never touches the heating elements or covers the crumb tray.</p>
+    <p><b>Heating it up.</b> Set the mode and temperature, then turn the timer to about 2 1/2 minutes. When it chimes, it is hot.</p>
+    <p><b>Under 10 minutes.</b> Turn the timer past 10, then back down to the time you want.</p>
+    <p><b>Steam.</b> Once it is hot, pour water into the opening on top: 2 teaspoons at the most. Good for chicken breasts, pork and roasts. Skip it when you want crispy.</p>
+    <p><b>Two racks.</b> For air frying, the basket goes on top and the bake pan under it to catch drips.</p>
+    <p><b>Which mode.</b> Air fry for crispy, Roast for one-pan dinners, Bake for egg squares, meatballs and anything in sauce, Toast and Broil to melt cheese.</p>
+    <p><b>Is it done?</b> The dials are close, not exact. Go by a thermometer: chicken and turkey 165°F, ground meat 160 to 165°F, pork and salmon 145°F.</p>
+    <p><b>A regular oven recipe.</b> Same temperature, but start checking 5 to 10 minutes early.</p>
+    <p><b>Leftovers.</b> Reheat in the bake pan at 325°F until hot all the way through. Do not reheat them in the slow cooker: it warms too slowly to be safe.</p>
+    <p><b>Washing up.</b> Hand wash the basket, pan and rack. The dishwasher wears off the finish.</p>
   </div>` : ''}`;
+  if (ovenKind === 'side') return `${hero}${seg}<p class="note">Each one goes with a slow cooker dinner. Add one to a night and Simmer times it to finish when the pot does.</p>
+    <ul class="cards">${SIDES.map(r => `<li><button class="tile oven" data-side="${r.id}"><span class="plate">${pic(r)}</span><span class="name">${esc(r.name)}</span><span class="how"><i class="v">${ICON.oven}</i>${r.mins} min</span></button></li>`).join('')}</ul>${guide}`;
   if (ovenKind === 'kid') {
     const list = RECIPES.filter(r => r.oven && r.kind && !r.idea).sort(loved);
-    return `${hero}${seg}${finder}${ownCard(true)}
-    <p class="note">Batch these on the weekend in the Wonder Oven and keep them in the fridge or freezer. Add any to weekend prep from the recipe.</p>
-    <ul class="cards">${list.map(r => recipeRow(r, `data-open="${r.id}"`)).join('')}</ul>${more}${guide}`;
+    return `${hero}${seg}
+    <p class="note">Batch these on the weekend and keep them in the fridge or freezer.</p>
+    <ul class="cards">${list.map(r => recipeRow(r, `data-open="${r.id}"`)).join('')}</ul>${ownCard(true)}${more}${guide}`;
   }
   const { list, empty } = narrow(dinners(true), ovenFilter);
-  return `${hero}${seg}${finder}${ownCard(true)}
+  return `${hero}${seg}${finder}
   <div class="chips" role="group" aria-label="Filter Wonder Oven dinners">
     ${OFILTERS.map(([id, label]) => `<button class="chip" data-ofilter="${id}" aria-pressed="${ovenFilter === id}">${label}${id === 'rotation' && rot.length ? ` <small>${rot.length}</small>` : ''}</button>`).join('')}
   </div>
   ${list.length ? `<ul class="cards">${list.map((r, n) => recipeRow(r, `data-open="${r.id}"`, ovenFilter === 'ranked' ? n + 1 : 0)).join('')}</ul>` : `<p class="note">${empty}</p>`}
-  ${more}${guide}`;
+  ${ownCard(true)}${more}${guide}`;
 }
-
+const shortName = id => CATALOG[id][0].split(',')[0].replace(/^(Shredded|Dried|Ground(?! turkey)|Dry|Rolled|Mild|Yellow|Plain|Grated) (?=\w)/, '').replace(/^\w/, c => c.toUpperCase());
 function kitchenView() {
+  const item = id => { const st = CATALOG[id][5], on = !!state.have[id], low = !!state.low[id];
+    return `<li><button class="jar${low ? ' low' : ''}" ${st ? `data-staple="${id}"` : `data-have="${id}"`} aria-pressed="${on}" aria-label="${esc(CATALOG[id][0])}${low ? ', running low' : ''}">${food(id, CATALOG[id][1])}<span>${esc(shortName(id))}</span>${low ? '<i>low</i>' : ''}</button></li>`; };
   return `
-  <div class="snap">
-    <button class="btn" data-snap="pantry">Photograph the fridge or pantry</button>
-    <button class="btn line" data-snap="receipt">Photograph a receipt</button>
-  </div>
-  <p class="note">Tap anything you have. Recipes and the shopping list follow along.</p>
-  ${SECTIONS.map(sec => `
-    <h2 class="shelf">${sec}</h2>
-    ${sec === 'Staples' ? '<p class="note">Staples have three settings. Tap once for running low (it goes on the shopping list), again for out, again for have.</p>' : ''}
-    <div class="pills">${stocked().filter(id => CATALOG[id][1] === sec).map(id =>
-      CATALOG[id][5]
-        ? `<button class="pill ${state.low[id] ? 'low' : ''}" data-staple="${id}" aria-pressed="${!!state.have[id]}">${esc(CATALOG[id][0])}${state.low[id] ? ', low' : ''}</button>`
-        : `<button class="pill" data-have="${id}" aria-pressed="${!!state.have[id]}">${esc(CATALOG[id][0])}</button>`).join('')}</div>
-    `).join('')}
-  <h2 class="shelf">Other things on hand</h2>
-  ${state.extra.length ? `<div class="pills">${state.extra.map((n, i) =>
-      `<button class="pill x" data-extra="${i}" aria-pressed="true" aria-label="Remove ${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+  <div class="acts even"><button class="btn line" data-snap="pantry">${ICON.camera} Pantry photo</button><button class="btn line" data-snap="receipt">${ICON.camera} Receipt photo</button></div>
+  <p class="note">Tap what you have. It comes off the shopping list, and recipes know you can make them.</p>
+  ${SECTIONS.map(sec => { const ids = stocked().filter(id => CATALOG[id][1] === sec), n = ids.filter(id => state.have[id]).length;
+    return `<section class="block"><h2>${sec}<small>${n} of ${ids.length}</small></h2>
+    ${sec === 'Staples' ? '<p class="note">Tap once for running low, which puts it on the list. Tap again for out, and again for have.</p>' : ''}
+    <ul class="shelf">${ids.map(item).join('')}${'<li class="gap" aria-hidden="true"></li>'.repeat((4 - ids.length % 4) % 4)}</ul></section>`; }).join('')}
+  <section class="block"><h2>Other things on hand</h2>
+  ${state.extra.length ? `<div class="chips wrap">${state.extra.map((n, i) => `<button class="chip x" data-extra="${i}" aria-label="Remove ${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
   <form class="add" id="addExtra">
     <label for="extra">Add something else</label>
     <div><input id="extra" autocomplete="off" enterkeyhint="done" maxlength="40"><button class="btn small">Add</button></div>
-  </form>`;
+  </form></section>`;
 }
 
 function listView() {
   const shop = shopping();
   const spanSeg = `<div class="seg" role="group" aria-label="How far ahead to shop"><button data-span="7" aria-pressed="${span === 7}">This week</button><button data-span="14" aria-pressed="${span === 14}">Two weeks</button></div>`;
-  const mine = `${state.todo.length ? `<h2 class="shelf">Also on the list</h2><ul class="also">${state.todo.map((t, n) => `<li><button class="tick" data-todo="${n}" aria-label="Bought ${esc(t)}"></button><span>${esc(t)}</span></li>`).join('')}</ul>` : ''}
+  const mine = `<section class="block">${state.todo.length ? `<h2>Also on the list</h2><ul class="buy">${state.todo.map((t, n) => `<li><button class="tick" data-todo="${n}" aria-label="Bought ${esc(t)}">${ICON.check}</button><span class="bn">${esc(t)}</span></li>`).join('')}</ul>` : ''}
   <form class="add" id="addTodo"><label for="todo">Add anything else to the list</label>
-    <div><input id="todo" autocomplete="off" enterkeyhint="done" maxlength="40" placeholder="Milk, diapers..."><button class="btn small">Add</button></div></form>`;
-  if (!shop.items.length) return `${spanSeg}<p class="note">${Object.keys(state.plan).length || state.prep.length ? 'Nothing to buy for these meals. Everything is in the kitchen.' : 'Plan a few dinners on the Tonight screen and what you need shows up here, priced for Walmart and Ingles.'}</p>${mine}`;
-  const cheaper = shop.w <= shop.i ? 'Walmart' : 'Ingles';
+    <div><input id="todo" autocomplete="off" enterkeyhint="done" maxlength="40" placeholder="Milk, diapers..."><button class="btn small">Add</button></div></form></section>`;
+  if (!shop.items.length) return `${spanSeg}<p class="note">${Object.keys(state.plan).length || state.prep.length ? 'Nothing to buy for these meals. Everything is in the kitchen.' : 'Plan a few dinners on the Tonight screen. What you need shows up here, priced for Walmart and Ingles.'}</p>${mine}`;
+  const cheaper = shop.w <= shop.i ? 'Walmart' : 'Ingles', top = Math.max(shop.w, shop.i) || 1;
   const real = shop.items.filter(it => fromReceipt(it.id, 'i')).length, n = shop.items.length;
   const old = (Date.now() - new Date(PRICED_ON + 'T12:00:00')) / 864e5 > 21;
   const cart = shop.items.filter(it => WM[it.id]).map(it => { const w = WM[it.id]; return `${Array.isArray(w) ? w[0] : w}%7C${it.packs * (Array.isArray(w) && w[1] === 'each' ? w[2] : 1)}`; });
+  const store = (name, v, win) => `<div class="store${win ? ' win' : ''}"><span>${name}</span><svg viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><rect class="st-t" width="100" height="14" rx="1.5"/><rect class="st-b" width="${(v / top * 100).toFixed(1)}" height="14" rx="1.5">${calm() ? '' : `<animate attributeName="width" from="0" to="${(v / top * 100).toFixed(1)}" dur=".9s" calcMode="spline" keySplines=".2 .8 .2 1" keyTimes="0;1"/>`}</rect></svg><b>${money(v)}</b></div>`;
   return `${spanSeg}
-  <div class="verdict">
-    <p class="kicker">Cheaper this trip</p>
-    <p class="pick">${cheaper}</p>
-    <p>About ${money(Math.abs(shop.w - shop.i))} less for this list.</p>
-    ${real * 2 < n ? `<p class="stock">Most of the Ingles prices here are still estimates.</p>` : ''}
-    <svg class="race" viewBox="0 0 100 22" preserveAspectRatio="none" role="img" aria-label="Walmart ${money(shop.w)}, Ingles ${money(shop.i)}">
-      ${[['w', shop.w, 2], ['i', shop.i, 13]].map(([k, v, y]) => { const top = Math.max(shop.w, shop.i) || 1, w = Math.max(4, Math.round(v / top * 100)), win = v === Math.min(shop.w, shop.i);
-        return `<rect x="0" y="${y}" width="100" height="7" rx="3.5" fill="rgba(255,255,255,.12)"/><rect x="0" y="${y}" width="${w}" height="7" rx="3.5" fill="${win ? '#C09A4E' : '#8C9A9E'}"><animate attributeName="width" from="0" to="${w}" dur="${k === 'w' ? 1.1 : 1.3}s" calcMode="spline" keySplines=".2 .8 .2 1" keyTimes="0;1"/></rect>`; }).join('')}
-    </svg>
-    <dl><div><dt>Walmart</dt><dd>${money(shop.w)}</dd></div><div><dt>Ingles</dt><dd>${money(shop.i)}</dd></div></dl>
-  </div>
-  <button class="btn line wide" data-share-list>Send this list</button>
-  ${cart.length ? `<a class="btn line wide" href="https://affil.walmart.com/cart/addToCart?items=${cart.join(',')}" target="_blank" rel="noopener">Put these in my Walmart cart</a>
-  <p class="note">Opens Walmart with ${cart.length === n ? 'everything' : `${cart.length} of the ${n}`} in the cart, ready for pickup or delivery. Sign in there to keep it. Meat goes in as one package, so check the sizes.</p>` : ''}
-  <p class="note">Walmart prices were checked ${PRICED} at the Eatonton store${old ? ', so some will have moved' : ''}. Ingles: ${real ? `${real} of the ${n} prices here are from your receipts and the rest are estimates` : 'the prices here are all estimates'}${gap ? ', set from what your Ingles receipts have shown so far' : ''}. Each photo of an Ingles receipt makes more of them real. A dot marks a price from your own receipt.</p>
-  <table class="buy">
-    <thead><tr><th scope="col">Tick off as you buy</th><th scope="col">Walmart</th><th scope="col">Ingles</th></tr></thead>
-    <tbody>${shop.items.map((it, k) => {
-      const c = cat(it.id), w = price(it.id, 'w') * it.packs, i = price(it.id, 'i') * it.packs;
-      const head = k === 0 || cat(shop.items[k - 1].id).section !== c.section ? `<tr class="sec"><th colspan="3" scope="colgroup">${c.section}</th></tr>` : '';
-      return `${head}<tr>
-        <th scope="row"><button class="tick" data-bought="${it.id}" aria-label="Bought ${esc(c.name)}"></button>
-          <span><span class="name">${esc(c.name)}${it.packs > 1 ? ` <b>x${Number(it.packs)}</b>` : ''}</span><span class="meta">${esc(c.buy)}</span></span></th>
-        <td class="${w <= i ? 'win' : ''}">${money(w)}${fromReceipt(it.id, 'w') ? '<i aria-label="from your receipt"></i>' : ''}</td>
-        <td class="${i < w ? 'win' : ''}">${money(i)}${fromReceipt(it.id, 'i') ? '<i aria-label="from your receipt"></i>' : ''}</td></tr>`; }).join('')}
-    </tbody>
-  </table>${mine}`;
+  <section class="verdict"><h2>${cheaper} is cheaper by about ${money(Math.abs(shop.w - shop.i))}</h2>
+    ${store('Walmart', shop.w, shop.w <= shop.i)}${store('Ingles', shop.i, shop.i < shop.w)}
+    ${real * 2 < n ? '<p class="note">Most of the Ingles prices are still estimates. Photograph an Ingles receipt to make them real.</p>' : ''}
+    <div class="acts">${cart.length ? `<a class="btn wide" href="https://affil.walmart.com/cart/addToCart?items=${cart.join(',')}" target="_blank" rel="noopener">Put ${cart.length === n ? 'it all' : `${cart.length} of ${n}`} in my Walmart cart</a>` : ''}<button class="btn line wide" data-share-list>Send this list</button></div></section>
+  ${SECTIONS.map(sec => { const its = shop.items.filter(it => cat(it.id).section === sec); if (!its.length) return '';
+    return `<section class="block"><h2>${sec}</h2><ul class="buy">${its.map(it => { const c = cat(it.id), w = price(it.id, 'w') * it.packs, i = price(it.id, 'i') * it.packs;
+      return `<li><button class="tick" data-bought="${it.id}" aria-label="Bought ${esc(c.name)}">${ICON.check}</button>${food(it.id, sec)}
+        <span class="bn">${esc(c.name.split(',')[0])}${it.packs > 1 ? ` <b>x${Number(it.packs)}</b>` : ''}<small>${esc(c.name.split(',').slice(1).join(',').trim() || c.buy)}${c.name.includes(',') ? `, ${esc(c.buy)}` : ''}</small></span>
+        <span class="bp"><span class="${w <= i ? 'win' : ''}">${money(w)}</span><span class="${i < w ? 'win' : ''}">${money(i)}</span></span></li>`; }).join('')}</ul></section>`; }).join('')}
+  <p class="note">The top price is Walmart in Eatonton, checked ${PRICED}${old ? ', so some will have moved' : ''}. The one under it is Ingles: ${real ? `${real} of ${n} from your receipts, the rest estimates` : 'all estimates so far'}${gap ? ', set from what your Ingles receipts show' : ''}. Meat goes in the cart as one package, so check the sizes.</p>
+  ${mine}`;
 }
 
+const TITLES = { home: 'Simmer', recipes: 'Slow cooker', oven: 'Wonder Oven', kitchen: 'Kitchen', list: 'Shopping' };
+let shown = ''; // the dish the top of Tonight last showed, so its clip plays when it changes and not on every redraw
 function render() {
   const views = { home: homeView, recipes: recipesView, oven: ovenView, kitchen: kitchenView, list: listView };
   const chipsAt = $('#view .chips')?.scrollLeft || 0;
   $('#view').innerHTML = views[tab]();
   if ($('#view .chips')) $('#view .chips').scrollLeft = chipsAt;
-  const subs = { home: new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
-                 recipes: `${RECIPES.filter(r => !r.idea && !r.oven).length} slow cooker recipes, no sugar added`, oven: `${RECIPES.filter(r => !r.idea && r.oven).length} Wonder Oven recipes, no sugar added`,
-                 kitchen: 'What is in the house', list: 'What to buy, and where' };
-  $('#sub').textContent = subs[tab];
+  document.body.dataset.tab = tab;
+  $('.mark').textContent = TITLES[tab];
+  $('#sub').textContent = { home: new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), recipes: `${dinners(false).length} dinners`, oven: `${dinners(true).length} dinners and ${SIDES.length} sides`, kitchen: 'What is in the house', list: 'What to buy, and where' }[tab];
   document.querySelectorAll('.tabs button').forEach(b => {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   const n = shopping().items.length + state.todo.length;
   $('#listCount').hidden = !n;
   $('#listCount').textContent = n;
+  if (tab === 'home') {
+    steam();
+    const box = $('#view .stage'), id = box?.dataset.clip || '';
+    if (id && id !== shown) playDish(box, any(id));
+    shown = id || shown;
+    stayAwake(ovensOn().length > 0 || !$('#sheet').hidden); // the phone stays lit while the oven is on, so the steps are seen
+  }
 }
 
 // ---------------------------------------------------------------- sheets
@@ -990,7 +1091,7 @@ async function stayAwake(on) {
 }
 function closeSheet() {
   if (busy) return;
-  stayAwake(false);
+  stayAwake(ovensOn().length > 0);
   $('#view').inert = false; document.querySelector('.tabs').inert = false; document.querySelector('.top').inert = false;
   $('#sheet').hidden = true; $('#scrim').hidden = true;
   document.body.classList.remove('locked');
@@ -999,32 +1100,28 @@ function closeSheet() {
 }
 const closer = `<div class="closebar"><button class="close" data-close aria-label="Close">Close</button></div>`;
 
-// Each ingredient as a small spinning cube, colored by the aisle it comes from, with its initial on every face.
-const AISLE = { 'Meat': 'meat', 'Produce': 'prod', 'Cans and jars': 'can', 'Dairy and frozen': 'dairy', 'Grains': 'grain', 'Staples': 'stap' };
-function cube(iid, n) {
-  const c = CATALOG[iid], ch = esc(c[0].replace(/^(Dry|Frozen|Plain|Shredded|Ground|Dried|Baby|Whole|Mild|Yellow|Grated)\s+/i, '').charAt(0).toUpperCase());
-  return `<span class="cube3 a-${AISLE[c[1]] || 'stap'} d${n % 6}" aria-hidden="true"><span class="cube3-in">${['f', 'b', 'r', 'l', 't', 'u'].map(k => `<i class="${k}">${ch}</i>`).join('')}</span></span>`;
-}
 function ingList(r) {
+  const k = size(r), half = !r.kind && !r.side && !r.idea;
   return `<h3>What goes in</h3>
-  <ul class="ings">${r.ings.map(([iid, amt], n) => `<li class="${state.have[iid] ? 'got' : 'need'}">
-    ${cube(iid, n)}<span>${esc(CATALOG[iid][0])}<small>${esc(amt)}</small></span>
+  ${half ? `<div class="seg batch" role="group" aria-label="Batch size">${[[0.5, 'Half'], [1, 'Full'], ...(r.oven ? [] : [[1.5, '1 1/2']])].map(([n, l]) => `<button data-size="${n}" data-rid="${r.id}" aria-pressed="${k === n}">${l}</button>`).join('')}</div>
+  <p class="note">Feeds ${servings(r)}. ${over(r) >= 1 ? `Your family eats about ${eats()}, so expect ${plural(Math.floor(over(r)), 'serving')} left.` : 'About one dinner for your family.'}${k === 0.5 && !r.oven ? ' A half batch cooks faster: start checking an hour or two early.' : k === 1.5 ? ' Keep the pot no more than two-thirds full.' : ''}</p>` : ''}
+  <ul class="ings">${r.ings.map(([iid, amt]) => `<li class="${state.have[iid] ? 'got' : 'need'}">
+    ${food(iid, CATALOG[iid][1])}<span><b>${esc(resize(amt, k))}</b>${esc(CATALOG[iid][0])}</span>
     <button class="flip" data-ing="${iid}" data-rid="${r.id}" aria-label="${esc(CATALOG[iid][0])}: ${state.have[iid] ? 'have it. Tap if you do not' : 'need it. Tap if you have it'}">${state.have[iid] ? 'have' : 'need'}</button></li>`).join('')}</ul>
-  <p class="safe">Tap have or need to correct it.</p>
-  ${r.ings.some(([iid, amt]) => (iid === 'onion' && /dice|slice/.test(amt)) || (iid === 'garlic' && /mince/.test(amt))) ? '<p class="safe">Faster: ready-diced onion from the produce case and jarred minced garlic both work here. Half a teaspoon of jarred garlic is one clove.</p>' : ''}
+  ${r.ings.some(([iid, amt]) => (iid === 'onion' && /dice|slice/.test(amt)) || (iid === 'garlic' && /mince/.test(amt))) ? '<p class="tip"><b>Faster:</b> ready-diced onion from the produce case and jarred minced garlic both work. Half a teaspoon of jarred garlic is one clove.</p>' : ''}
   <h3>How</h3>
-  <ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`;
+  ${k !== 1 ? '<p class="note">The steps are written for a full batch. Go by the amounts above.</p>' : ''}
+  <ol class="steps">${r.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol>`;
 }
 
 // Rotation and stars, shown on every recipe.
 function lovedRow(r) {
   const n = state.rate[r.id] || 0;
   return `<div class="loved">
-    <button class="btn ${state.rot[r.id] ? 'brass' : 'line'}" data-rot="${r.id}" aria-pressed="${!!state.rot[r.id]}">${state.rot[r.id] ? 'On rotation' : 'Put on rotation'}</button>
+    <button class="btn ${state.rot[r.id] ? 'brass' : 'line'}" data-rot="${r.id}" aria-pressed="${!!state.rot[r.id]}">${ICON.turn} <span>${state.rot[r.id] ? 'On rotation' : 'Put on rotation'}</span></button>
     <div class="rate" role="group" aria-label="Rate this meal out of five">${[1, 2, 3, 4, 5].map(k =>
       `<button data-rate="${k}" data-rid="${r.id}" aria-pressed="${k <= n}" aria-label="${k} ${k === 1 ? 'star' : 'stars'}">${k <= n ? '★' : '☆'}</button>`).join('')}</div>
   </div>
-  <p class="safe">Rotation is your list of keepers. Surprise me picks from it.</p>
   <div class="kidrow" role="group" aria-label="Did ${KID} eat it?"><span>Did ${KID} eat it?</span>
     <button class="flip" data-kid="yes" data-rid="${r.id}" aria-pressed="${state.kid[r.id] === 'yes'}">Yes</button>
     <button class="flip" data-kid="no" data-rid="${r.id}" aria-pressed="${state.kid[r.id] === 'no'}">Not really</button></div>`;
@@ -1047,10 +1144,10 @@ const listOf = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.le
 function packBlock(r) {
   if (!r.pack || r.idea) return '';
   const out = listOf(r.pack.map(id => soft(CATALOG[id][0].split(',')[0]))), have = state.packs[r.id], on = state.prep.includes(r.id);
-  return `<h3>Make it a freezer pack</h3>
+  return `<details class="more"><summary>Make it a freezer pack</summary>
   <p class="blurb">Put everything raw into a gallon freezer bag${out ? `, except the ${esc(out)}` : ''}. Press the air out, write the name and date on it, and freeze it flat. It keeps 3 months. Thaw it in the fridge for ${thawDays(r) > 1 ? 'two nights' : 'a full night'}, on a plate, and cook it only once it has thawed all the way${out ? `. Add the ${esc(out)} on the day` : ''}.</p>
   ${have ? `<p class="little"><b>One is in the freezer,</b> frozen ${shortDate(have)}. The shopping list only asks for what stays out of the bag.</p>` : ''}
-  <div class="acts two"><button class="btn line" data-prep="${r.id}">${on ? 'Take off weekend prep' : 'Add to weekend prep'}</button><button class="btn line" data-froze="${r.id}">${have ? 'I froze another' : 'I froze a pack'}</button></div>`;
+  <div class="acts two"><button class="btn line" data-prep="${r.id}">${on ? 'Take off weekend prep' : 'Add to weekend prep'}</button><button class="btn line" data-froze="${r.id}">${have ? 'I froze another' : 'I froze a pack'}</button></div></details>`;
 }
 function frozeSheet(id) {
   const r = recipe(id);
@@ -1064,58 +1161,93 @@ function frozeSheet(id) {
 }
 const dropper = r => r.mine ? `<div class="foot mine"><button class="link" data-edit="${r.id}">Edit this recipe</button><button class="link drop" data-drop="${r.id}">Remove this recipe</button></div>` : '';
 
+const shots = r => (r.idea || !API ? '' : `<div class="shots"><button class="link" data-shot="${r.id}">${state.photos[r.id] ? 'Retake my photo' : 'Use my own photo'}</button>${state.photos[r.id] ? `<button class="link" data-unshot="${r.id}">Go back to the picture</button>` : ''}</div>`);
+const topOf = r => `<div class="stage" data-clip="${r.id}">${pic(r, true)}</div><h2 id="sheetTitle">${esc(r.name)}</h2>`;
+// Opens a recipe with its clip playing. Redrawing the same recipe (after a tap inside it) leaves the picture still.
+let onSheet = '';
+function openRecipe(r, html) {
+  const again = !$('#sheet').hidden && onSheet === r.id;
+  openSheet(html); onSheet = r.id; $('#sheet').dataset.kind = vessel(r); stayAwake(true);
+  if (!again) playDish($('#sheet .stage'), r);
+}
 function prepSheet(r) {
   const on = state.prep.includes(r.id), made = state.stash[r.id];
-  openSheet(`${closer}
-  <div class="art">${pic3(r)}</div>
-  <h2 id="sheetTitle">${esc(r.name)}</h2>
+  openRecipe(r, `${closer}${topOf(r)}
   <p class="facts">${esc(r.method)}. Makes ${esc(r.makes)}.${r.prep ? ` About ${r.prep} minutes hands-on.` : ''}${madeText(r.id) ? ' ' + madeText(r.id) + '.' : ''}</p>
-  ${r.oven && r.mode && r.temp && r.mins ? dials(r) : ''}
-  ${r.idea || !API ? '' : `<div class="shots"><button class="link" data-shot="${r.id}">${state.photos[r.id] ? 'Retake my photo' : 'Use my own photo'}</button>${state.photos[r.id] ? `<button class="link" data-unshot="${r.id}">Go back to the drawing</button>` : ''}</div>`}
   <p class="blurb">${esc(r.blurb)}</p>${heads(r)}
-  ${r.idea ? ideaActs(r) : `<div class="acts two">
+  ${r.idea ? ideaActs(r) : `<div class="acts even">
     <button class="btn ${on ? 'line' : ''}" data-prep="${r.id}">${on ? 'Take off weekend prep' : 'Add to weekend prep'}</button>
     <button class="btn line" data-made="${r.id}">${made ? 'Made another batch' : 'I made a batch'}</button>
-  </div>${lovedRow(r)}`}
+  </div>`}
+  ${r.oven && r.mode && r.temp && r.mins ? `<h3>Set the oven</h3>${dials(r)}` : ''}
   ${ingList(r)}
-  <p class="little"><b>Keeping it.</b> ${esc(r.keeps)} Cool completely before it goes in a bag or box.</p>
-  <p class="little"><b>For ${KID}.</b> ${esc(r.little)}</p>
-  ${unproven(r)}${notesBlock(r)}${dropper(r)}`);
-  stayAwake(true);
+  <p class="tip"><b>Keeping it:</b> ${esc(r.keeps)} Cool completely before it goes in a bag or box.</p>
+  <p class="tip"><b>For ${KID}:</b> ${esc(r.little)}</p>
+  ${r.idea ? '' : `<h3>What did you think?</h3>${lovedRow(r)}`}
+  ${unproven(r)}${notesBlock(r)}${shots(r)}${dropper(r)}`);
 }
 
-// The numbers on one dinner: match, cost, protein, times made and stars.
-function sheetStats(r) {
-  const f = fit(r), n = timesMade(r.id);
-  return `<div class="sstats">
-    <div><b data-count="${f.score}">${f.score}</b><small>Match now</small></div>
-    <div><b>${money(costOf(r))}</b><small>Per serving</small></div>
-    <div><b data-count="${r.protein}" data-suffix="g">${r.protein}g</b><small>Protein</small></div>
-    <div><b data-count="${n}">${n}</b><small>${n === 1 ? 'Time made' : 'Times made'}</small></div>
-  </div>
-  <h3>Why it scores ${f.score}</h3>${reasons(r, f, (dinnerAt() - Date.now()) / 36e5 > 0 ? (dinnerAt() - Date.now()) / 36e5 : 99)}`;
+// The numbers on one dinner, and why it does or does not suit right now.
+function whyBlock(r) {
+  const f = fit(r), n = timesMade(r.id), left = (dinnerAt() - Date.now()) / HOUR;
+  return `<h3>By the numbers</h3><div class="sstats">
+    <div><b>${money(costOf(r))}</b><small>a serving</small></div>
+    <div><b data-count="${r.protein}" data-suffix=" g">${r.protein} g</b><small>protein</small></div>
+    <div><b data-count="${n}">${n}</b><small>${n === 1 ? 'time made' : 'times made'}</small></div>
+    <div><b data-count="${f.score}">${f.score}</b><small>fit out of 99</small></div>
+  </div>${reasons(r, f, left > 0 ? left : 99)}`;
+}
+// Low or high for a slow cooker dinner, with the time it has to go in for each.
+function heatPick(r) {
+  if (r.oven || !highHours(r)) return '';
+  const T = dinnerAt(), by = h => clock(new Date(T - h * HOUR));
+  return `<div class="seg heat" role="group" aria-label="Low or high"><button data-heat="low" data-rid="${r.id}" aria-pressed="${!onHigh(r)}"><b>Low, ${hrs(r.hours)}</b><small>In by ${by(r.hours)}</small></button>
+    <button data-heat="high" data-rid="${r.id}" aria-pressed="${onHigh(r)}"><b>High, about ${hrs(highHours(r))}</b><small>In by ${by(highHours(r))}</small></button></div>
+  ${onHigh(r) ? '<p class="tip"><b>On high:</b> cookers vary, so check it with a thermometer. Chicken is done at 165°F, and a roast is ready when it pulls apart easily. Low is gentler on chicken breast.</p>' : ''}`;
+}
+// Vegetables for the oven that finish with this dinner. Tapping one adds it to the night this dinner is planned for.
+function goesWith(r) {
+  if (r.oven || r.idea) return '';
+  const d = days(14).find(x => state.plan[x.key] === r.id), cur = d && state.sides[d.key];
+  return `<h3>Goes with, in the oven</h3><ul class="sides">${bestSides(r).slice(0, 5).concat(cur && !bestSides(r).slice(0, 5).some(x => x.id === cur) ? [sideOf(cur)] : []).map(x => `<li><button data-addside="${x.id}" data-day="${d ? d.key : ''}" data-rid="${r.id}" aria-pressed="${cur === x.id}">${pic(x)}<b>${esc(x.name)}</b><small>${x.mins} min</small></button></li>`).join('')}</ul>
+  <p class="note">${d ? `Tap one to add it to ${d.i === 0 ? 'tonight' : dayName(d)}. ` : 'Plan this dinner first, then tap one to add it. '}It finishes when the pot does.</p>`;
 }
 function recipeSheet(id) {
   const r = recipe(id);
   if (!r) return closeSheet();
   if (r.kind) return prepSheet(r);
-  openSheet(`${closer}
-  <div class="art">${pic3(r)}</div>
-  <h2 id="sheetTitle">${esc(r.name)}</h2>
-  <p class="facts">${r.prep ? `${r.prep} minutes of prep. ` : ''}${r.oven ? `Wonder Oven, ${r.mins} minutes${r.gear ? `, in the ${esc(r.gear)}` : ''}` : `${r.hours} hours on low`}. Serves ${r.serves}. About ${r.protein} g protein a serving.${madeText(r.id) ? ' ' + madeText(r.id) + '.' : ''}</p>
-  ${r.idea ? '' : sheetStats(r)}
-  ${r.oven ? dials(r) : ''}
-  ${r.idea || !API ? '' : `<div class="shots"><button class="link" data-shot="${r.id}">${state.photos[r.id] ? 'Retake my photo' : 'Use my own photo'}</button>${state.photos[r.id] ? `<button class="link" data-unshot="${r.id}">Go back to the drawing</button>` : ''}</div>`}
+  openRecipe(r, `${closer}${topOf(r)}
+  <p class="facts">${r.oven ? `Wonder Oven, ${r.mins} minutes${r.gear ? ` in the ${esc(r.gear)}` : ''}` : `Slow cooker, ${hrs(r.hours)} on low`}${r.prep ? `, after ${r.prep} minutes of prep` : ''}. Feeds ${servings(r)}.${madeText(r.id) ? ' ' + madeText(r.id) + '.' : ''}</p>
   <p class="blurb">${esc(r.blurb)}</p>${heads(r)}
-  ${r.idea ? ideaActs(r) : `${lovedRow(r)}
+  ${r.idea ? ideaActs(r) : `
   <h3>Cook it on</h3>
-  <div class="chips wrap">${days(14).map(d => `${d.i === 7 ? '</div><p class="safe">Or next week</p><div class="chips wrap">' : ''}<button class="chip" data-plan="${d.key}" data-id="${r.id}" aria-pressed="${state.plan[d.key] === r.id}">${d.i < 2 ? dayName(d) : dayShort(d)}${state.plan[d.key] && state.plan[d.key] !== r.id ? '<small> taken</small>' : ''}</button>`).join('')}</div>`}
+  <div class="chips wrap">${days(14).map(d => `${d.i === 7 ? '</div><details class="more"><summary>Next week</summary><div class="chips wrap">' : ''}<button class="chip" data-plan="${d.key}" data-id="${r.id}" aria-pressed="${state.plan[d.key] === r.id}">${d.i < 2 ? dayName(d) : dayShort(d)}${state.plan[d.key] && state.plan[d.key] !== r.id ? '<small> taken</small>' : ''}</button>`).join('')}</div></details>
+  ${heatPick(r)}`}
+  ${r.oven ? `<h3>Set the oven</h3>${dials(r)}` : ''}
   ${ingList(r)}
-  <p class="little"><b>For ${KID}.</b> ${esc(r.little)} Salt the grown-up plates at the table.</p>
-  <p class="safe">${r.oven ? 'Thaw meat in the fridge first. The dials are close but not exact, so a meat thermometer is the sure check.' : `Thaw meat before it goes in. ${r.hours >= 8 ? 'Most slow cookers switch to warm on their own, so a long work day is fine.' : 'If you will be out longer than this, set it to switch to warm.'}`}</p>
+  <p class="tip"><b>For ${KID}:</b> ${esc(r.little)} Salt the grown-up plates at the table.</p>
+  <p class="tip"><b>Thaw first:</b> ${r.oven ? 'thaw meat in the fridge. The dials are close but not exact, so a meat thermometer is the sure check.' : `meat goes in thawed, never frozen. ${r.hours >= 8 ? 'Most slow cookers switch to warm on their own, so a long work day is fine.' : 'If you will be out longer than this, set it to switch to warm.'}`}</p>
+  ${goesWith(r)}
+  ${r.idea ? '' : `<h3>What did you think?</h3>${lovedRow(r)}${whyBlock(r)}`}
   ${packBlock(r)}
-  ${unproven(r)}${notesBlock(r)}${dropper(r)}`);
-  stayAwake(true);
+  ${unproven(r)}${notesBlock(r)}${shots(r)}${dropper(r)}`);
+}
+function sideSheet(id) {
+  const r = sideOf(id); if (!r) return closeSheet();
+  const pots = days(14).filter(d => { const p = recipe(state.plan[d.key]); return p && !p.oven; });
+  openRecipe(r, `${closer}${topOf(r)}
+  <p class="facts">Wonder Oven, ${r.mins} minutes in the ${esc(r.gear)}, after ${r.prep} minutes of prep. Feeds ${r.serves}.</p>
+  <h3>Add it to a slow cooker night</h3>
+  ${pots.length ? `<div class="chips wrap">${pots.map(d => `<button class="chip" data-addside="${r.id}" data-day="${d.key}" aria-pressed="${state.sides[d.key] === r.id}">${d.i < 2 ? dayName(d) : dayShort(d)}, ${esc(soft(recipe(state.plan[d.key]).name))}</button>`).join('')}</div>` : '<p class="note">No slow cooker dinners are planned yet. Plan one, and this can go with it.</p>'}
+  <h3>Set the oven</h3>${dials(r)}
+  ${ingList(r)}
+  <p class="tip"><b>For ${KID}:</b> ${esc(r.little)}</p>`);
+}
+function pickSideSheet(key) {
+  const d = days().find(x => x.key === key), r = d && recipe(state.plan[key]); if (!r || r.oven) return closeSheet();
+  openSheet(`${closer}<h2 id="sheetTitle">A side for ${d.i === 0 ? 'tonight' : dayName(d)}</h2><p class="blurb">Made in the Wonder Oven, timed to finish with the ${esc(soft(r.name))}.</p>
+  <ul class="cards">${bestSides(r).map(x => `<li><button class="tile oven" data-addside="${x.id}" data-day="${key}" data-close-after aria-pressed="${state.sides[key] === x.id}"><span class="plate">${pic(x)}</span><span class="name">${esc(x.name)}</span><span class="how"><i class="v">${ICON.oven}</i>${x.mins} min</span><span class="stock ${x.ings.every(([i]) => state.have[i]) ? 'ok' : ''}">${x.ings.every(([i]) => state.have[i]) ? 'Have everything' : `${x.ings.filter(([i]) => !state.have[i]).length} to buy`}</span></button></li>`).join('')}</ul>
+  ${state.sides[key] ? btn('No side', `data-addside="" data-day="${key}" data-close-after`, 'btn line wide') : ''}`);
 }
 
 function pickSheet(key) {
@@ -1125,21 +1257,22 @@ function pickSheet(key) {
   const byStock = (a, b) => missing(a).length - missing(b).length || b.protein - a.protein;
   const rot = onRotation().sort(byStock), rest = dinners(false).filter(r => !state.rot[r.id]).sort(byStock), oven = dinners(true).filter(r => !state.rot[r.id]).sort(byStock);
   const row = r => recipeRow(r, `data-plan="${key}" data-id="${r.id}" ${cur === r.id ? 'aria-current="true"' : ''}`);
+  const p = recipe(cur);
   openSheet(`${closer}
   <h2 id="sheetTitle">${d.i === 0 ? 'Dinner tonight' : 'Dinner ' + (d.i === 1 ? 'tomorrow' : 'on ' + dayName(d))}</h2>
-  <div class="acts two quick">
+  <div class="acts even">
+    ${rot.length ? btn('Surprise me', `data-spin="${key}"`, 'btn') : ''}
     <button class="btn line" data-plan="${key}" data-id="@leftovers" ${cur === '@leftovers' ? 'aria-current="true"' : ''}>Leftovers</button>
     <button class="btn line" data-plan="${key}" data-id="@out" ${cur === '@out' ? 'aria-current="true"' : ''}>Eating out</button>
-    ${cur ? `<button class="btn line" data-plan="${key}" data-id="">Clear this night</button><button class="btn line" data-slide="${key}">Move a day later</button>` : ''}
+    ${cur ? `<button class="btn line" data-slide="${key}">Move a day later</button><button class="btn line" data-plan="${key}" data-id="">Clear this night</button>` : ''}
+    ${p && !p.oven ? btn(state.sides[key] ? 'Change the side' : 'Add an oven side', `data-pickside="${key}"`, 'btn line') : ''}
   </div>
-  ${rot.length ? `<h3>On rotation</h3>
-  <button class="btn wide spin" data-spin="${key}">Surprise me from the rotation</button>
-  <ul class="cards tight">${rot.map(row).join('')}</ul>
-  <h3>Slow cooker</h3>` : `<p class="blurb">Fewest things to buy first.</p><h3>Slow cooker</h3>`}
-  <ul class="cards tight">${rest.map(row).join('')}</ul>
+  ${rot.length ? `<h3>On rotation</h3><ul class="cards">${rot.map(row).join('')}</ul>` : ''}
+  <h3>Slow cooker</h3><p class="note">Fewest things to buy first.</p>
+  <ul class="cards">${rest.map(row).join('')}</ul>
   <h3>Wonder Oven</h3>
-  <ul class="cards tight">${oven.map(row).join('')}</ul>
-  <button class="btn line wide" data-own="slow">Add a recipe of your own</button>`);
+  <ul class="cards">${oven.map(row).join('')}</ul>
+  ${ownCard(false)}`);
 }
 
 // Choosing Leftovers asks which meal they are from, listing this week's dinners and the most recent ones first.
@@ -1149,25 +1282,29 @@ function leftSheet(key) {
   const recent = [...new Set([...days().filter(x => x.i < d.i).reverse().map(x => state.plan[x.key]), ...[...state.log].reverse().map(l => l.id)])]
     .map(recipe).filter(r => r && !r.kind && !r.idea);
   const rest = allDinners().filter(r => !recent.includes(r)).sort((a, b) => a.name.localeCompare(b.name));
-  const row = r => `<li><button class="card" data-left="${key}" data-id="${r.id}" ${state.left[key] === r.id ? 'aria-current="true"' : ''}><span class="thumb">${pic(r)}</span><span class="txt"><span class="name">${esc(r.name)}</span>${madeText(r.id) ? `<span class="meta">${madeText(r.id)}</span>` : ''}</span></button></li>`;
+  const row = r => `<li><button class="tile ${vessel(r)}" data-left="${key}" data-id="${r.id}" ${state.left[key] === r.id ? 'aria-current="true"' : ''}><span class="plate">${pic(r)}</span><span class="name">${esc(r.name)}</span>${madeText(r.id) ? `<span class="how">${madeText(r.id)}</span>` : ''}</button></li>`;
   openSheet(`${closer}
   <h2 id="sheetTitle">Leftovers from what?</h2>
   <button class="btn line wide" data-left="${key}" data-id="">Just leftovers, do not name a meal</button>
-  ${recent.length ? `<h3>This week and lately</h3><ul class="cards tight">${recent.map(row).join('')}</ul><h3>Everything else</h3>` : ''}
-  <ul class="cards tight">${rest.map(row).join('')}</ul>`);
+  ${recent.length ? `<h3>This week and lately</h3><ul class="cards">${recent.map(row).join('')}</ul><h3>Everything else</h3>` : ''}
+  <ul class="cards">${rest.map(row).join('')}</ul>`);
 }
 
+let leftN = 0; // servings left over, while the dinner-is-served sheet is open
 function servedSheet(id) {
   const r = recipe(id);
   const used = r.ings.filter(([iid]) => !cat(iid).staple && state.have[iid]);
+  leftN = Math.floor(over(r));
   openSheet(`${closer}
   <h2 id="sheetTitle">Enjoy dinner</h2>
   <p class="blurb">How was the ${esc(soft(r.name))}? Rate it, and put it on rotation if you would make it again.</p>
   ${lovedRow(r)}
+  <h3>How much is left?</h3>
+  <div class="stepper"><button data-leftn="-1" aria-label="One less">−</button><b id="leftN">${leftN}</b><button data-leftn="1" aria-label="One more">+</button><span>servings for the fridge. Simmer will remind you to eat them within three days.</span></div>
   <h3>What got used up?</h3>
-  <p class="blurb">${used.length ? 'Anything ticked comes off the kitchen list.' : 'Nothing to clear from the kitchen list.'}</p>
+  <p class="note">${used.length ? 'Anything ticked comes off the kitchen list.' : 'Nothing to clear from the kitchen list.'}</p>
   <ul class="found">${used.map(([iid]) => `<li><label><input type="checkbox" data-used="${iid}" ${['Meat', 'Produce', 'Cans and jars'].includes(cat(iid).section) ? 'checked' : ''}>
-    <span>${esc(CATALOG[iid][0])}</span></label></li>`).join('')}</ul>
+    ${food(iid, cat(iid).section)}<span>${esc(CATALOG[iid][0])}</span></label></li>`).join('')}</ul>
   <button class="btn wide" data-clear="${id}">Done</button>`);
 }
 
@@ -1183,8 +1320,11 @@ function fromIdea(x, kind) {
     if (id.startsWith('x_')) items[id] = CATALOG[id] || [g.name, g.section, g.walmart, g.ingles, g.buy];
     ings.push(g.packs > 1 ? [id, g.amount, g.packs] : [id, g.amount]);
   }
+  // The oven's manual forbids paper inside it, whatever a recipe from elsewhere says.
+  const paper = x.cooker === 'oven' && /parchment|baking paper|paper (liner|cup)|silicone/i.test((x.steps || []).join(' ')) ? 'Skip the parchment or paper: this oven cannot have any inside. Oil the pan well instead.' : '';
+  const said = [paper, x.note].filter(Boolean).join(' ').slice(0, 260), cues = (Array.isArray(x.cues) ? x.cues : []).filter(c => Array.isArray(c) && c[0] > 0 && c[0] < x.mins && typeof c[1] === 'string').slice(0, 3).map(c => [Math.round(c[0]), c[1].slice(0, 120)]);
   const base = { id: 'm_' + slug(x.name) + '_' + Math.random().toString(36).slice(2, 6), name: x.name, blurb: x.blurb, ings, steps: x.steps, little: x.little, look: x.look,
-    ...(Number.isFinite(x.prep) ? { prep: x.prep } : {}), ...(x.own ? { own: true } : {}), ...(x.note ? { note: String(x.note).slice(0, 200) } : {}) };
+    ...(Number.isFinite(x.prep) ? { prep: x.prep } : {}), ...(x.own ? { own: true } : {}), ...(said ? { note: said } : {}), ...(cues.length ? { cues } : {}) };
   const oven = x.cooker === 'oven' && MODES.includes(x.mode) && Number.isFinite(x.temp) && Number.isFinite(x.mins)
     ? { oven: true, mode: x.mode, temp: x.temp, mins: x.mins, ...(x.steam ? { steam: true } : {}), ...(x.gear ? { gear: String(x.gear).slice(0, 40) } : {}) } : {};
   const recipeOut = kind === 'dinner'
@@ -1210,7 +1350,7 @@ async function askIdeas(kind, oven = false) {
         have: Object.keys(state.have).filter(id => CATALOG[id] && !CATALOG[id][5]),
         avoid: [...same, ...ideas.map(i => i.recipe)].map(r => r.name),
         loved: same.filter(r => state.rot[r.id] || state.rate[r.id] >= 4).map(r => r.name),
-        looks: same.filter(r => LOOKS.includes(r.id)).map(r => ({ id: r.id, name: r.name })),
+        looks: (same.some(r => LOOKS.includes(r.id)) ? same : RECIPES).filter(r => !r.idea && LOOKS.includes(r.id)).map(r => ({ id: r.id, name: r.name })),
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -1232,7 +1372,7 @@ function ideasSheet() {
   openSheet(`${closer}
   <h2 id="sheetTitle">${list.length === 1 ? 'One new idea' : list.length + ' new ideas'}</h2>
   <p class="blurb">Written just now and not test-cooked. Open one to read it, and keep the ones you like.</p>
-  <ul class="cards tight">${list.map(r => recipeRow(r, `data-open="${r.id}"`)).join('')}</ul>
+  <ul class="cards">${list.map(r => recipeRow(r, `data-open="${r.id}"`)).join('')}</ul>
   <button class="btn line wide" data-ideas="${ideasKind}" ${ideasOven ? 'data-oven' : ''}>Try three more</button>`);
 }
 // The family's own recipe, from a photo of the card or page, a link to a website or pin, or pasted in.
@@ -1284,7 +1424,7 @@ function editSheet(id) {
     <div class="fields">
     ${r.kind ? `<label class="field wide"><span>How it is made</span><input id="e_method" maxlength="60" value="${esc(r.method || '')}"></label><label class="field wide"><span>Makes</span><input id="e_makes" maxlength="40" value="${esc(r.makes || '')}"></label>`
       : r.oven ? `<label class="field"><span>Mode</span><select id="e_mode">${MODES.map(m => `<option ${m === r.mode ? 'selected' : ''}>${m}</option>`).join('')}</select></label>${num('temp', 'Temp °F', r.temp, 200, 450, 5)}${num('mins', 'Minutes', r.mins, 1, 120)}
-        <label class="field check"><input type="checkbox" id="e_steam" ${r.steam ? 'checked' : ''}><span>Use the steam cup</span></label>`
+        <label class="field check"><input type="checkbox" id="e_steam" ${r.steam ? 'checked' : ''}><span>Use steam</span></label>`
       : num('hours', 'Hours on low', r.hours, 1, 12, 0.5)}
     ${r.kind ? '' : num('serves', 'Serves', r.serves, 1, 12) + num('protein', 'Protein g', r.protein, 0, 80)}
     ${num('prep', 'Prep minutes', r.prep, 0, 90)}
@@ -1360,7 +1500,7 @@ function spin(key, from = '') {
   const d = all.find(x => x.key === key);
   const land = () => {
     busy = false;
-    state.plan[key] = r.id;
+    state.plan[key] = r.id; delete state.sides[key];
     if (key === today() && state.cooking && state.cooking.id !== r.id) state.cooking = null;
     note(`planned ${r.name} for ${d.i === 0 ? 'tonight' : d.i === 1 ? 'tomorrow' : dayName(d)}`);
     justPlanned(key);
@@ -1376,7 +1516,7 @@ function spin(key, from = '') {
   strip.push(r);
   busy = true;
   openSheet(`<h2 id="sheetTitle">Spinning the rotation for ${d.i === 0 ? 'tonight' : d.i === 1 ? 'tomorrow' : dayName(d)}</h2>
-    <div class="reel" aria-hidden="true"><ul class="strip">${strip.map(x => `<li><span class="thumb">${pic(x)}</span><span>${esc(x.name)}</span></li>`).join('')}</ul></div>
+    <div class="reel" aria-hidden="true"><ul class="strip">${strip.map(x => `<li>${pic(x)}<span>${esc(x.name)}</span></li>`).join('')}</ul></div>
     <p class="blurb landed">${esc(r.name)}</p>`);
   setTimeout(land, 2800);
 }
@@ -1608,7 +1748,7 @@ document.addEventListener('click', e => {
     const r = recipe(d.startBack), bag = packOf(r), midnight = new Date(); midnight.setHours(0, 0, 0, 0);
     for (const [iid] of r.ings) if (!bag || bag.includes(iid)) state.have[iid] = true;
     delete state.packs[r.id];
-    state.plan[today()] = r.id; state.cooking = { id: r.id, start: Math.max(midnight.getTime(), Math.min(Date.now(), dinnerAt() - r.hours * 36e5)) };
+    state.plan[today()] = r.id; state.cooking = { id: r.id, start: Math.max(midnight.getTime(), Math.min(Date.now(), dinnerAt() - cookMs(r))), ...(onHigh(r) ? { high: true } : {}) };
     note(`said the ${soft(r.name)} is in the ${vessel(r)}`);
     save(); render(); return toast('Timer set to be ready at dinner time');
   }
@@ -1656,7 +1796,7 @@ document.addEventListener('click', e => {
     note(`${state.rot[d.rot] ? 'put' : 'took'} ${soft(recipe(d.rot).name)} ${state.rot[d.rot] ? 'on' : 'off'} rotation`, 'rot:' + d.rot);
     save();
     const on = !!state.rot[d.rot];
-    b.textContent = on ? 'On rotation' : 'Put on rotation';
+    b.querySelector('span').textContent = on ? 'On rotation' : 'Put on rotation';
     b.setAttribute('aria-pressed', on); b.classList.toggle('brass', on); b.classList.toggle('line', !on); if (on) pop([b]);
     render();
     return toast(on ? 'On rotation' : 'Taken off rotation');
@@ -1696,6 +1836,53 @@ document.addEventListener('click', e => {
   }
   if (d.gone) { delete state.stash[d.gone]; save(); return render(); }
   if (d.open) return recipeSheet(d.open);
+  if (d.side) return sideSheet(d.side);
+  if (d.pickside) return pickSideSheet(d.pickside);
+  if ('addside' in d) {
+    if (!d.day) return toast('Pick a night for this dinner first');
+    const undo = snap(), x = sideOf(d.addside), off = !x || state.sides[d.day] === x.id;
+    if (off) delete state.sides[d.day]; else state.sides[d.day] = x.id;
+    if (!off) note(`added ${soft(x.name)} to ${days().find(q => q.key === d.day)?.i === 0 ? 'tonight' : 'a night'}`, 'side:' + d.day);
+    save(); render();
+    if ('closeAfter' in d) closeSheet(); else b.closest('ul, .chips')?.querySelectorAll('[data-addside]').forEach(q => q.setAttribute('aria-pressed', q.dataset.day === d.day ? state.sides[d.day] === q.dataset.addside : q.getAttribute('aria-pressed')));
+    return toast(off ? 'No side that night' : `${x.name} added. It is on the shopping list too.`, undo);
+  }
+  if (d.startside) {
+    const x = sideOf(d.startside); state.sidecook = { id: x.id, start: Date.now() };
+    for (const [iid] of x.ings) state.have[iid] = true;
+    note(`put the ${soft(x.name)} in the oven`); save(); render(); return toast('Timer started. Simmer rings when it needs you.');
+  }
+  if ('sidedone' in d) {
+    const undo = snap(), x = sideOf(state.sidecook?.id); if (x) for (const [iid] of x.ings) if (!cat(iid).staple) delete state.have[iid];
+    state.sidecook = null; delete state.sides[today()]; save(); render(); return toast('Out of the oven', undo);
+  }
+  if (d.did) { markDid(d.did); return render(); }
+  if (d.heat) {
+    if (d.heat === 'high') state.hot[d.rid] = true; else delete state.hot[d.rid];
+    save(); const top = $('#sheet').scrollTop; recipeSheet(d.rid); $('#sheet').scrollTop = top; return render();
+  }
+  if (d.size) {
+    const n = +d.size; if (n === 1) delete state.sizes[d.rid]; else state.sizes[d.rid] = n;
+    save(); const top = $('#sheet').scrollTop; recipeSheet(d.rid); $('#sheet').scrollTop = top; return render();
+  }
+  if (d.leftn) { leftN = Math.max(0, Math.min(12, leftN + +d.leftn)); $('#leftN').textContent = leftN; return; }
+  if (d.goneleft) { const undo = snap(); delete state.fridge[d.goneleft]; save(); render(); return toast('Gone from the fridge list', undo); }
+  if (d.planleft) {
+    const id = d.planleft, by = addDays(state.fridge[id]?.day || today(), 3), open = week().find(q => !state.plan[q.key] && q.key <= by && !(q.i === 0 && cookingNow()));
+    if (!open) return toast('No open night before it has to be eaten. Change one to Leftovers.');
+    const undo = snap(); state.plan[open.key] = '@leftovers'; state.left[open.key] = id; justPlanned(open.key); save(); render();
+    return toast(`Leftovers planned for ${open.i === 0 ? 'tonight' : dayName(open)}`, undo);
+  }
+  if ('ateleft' in d) {
+    const undo = snap(), id = state.left[today()], f = state.fridge[id];
+    if (f) { f.n = Math.round((f.n - eats()) * 2) / 2; if (f.n < 1) delete state.fridge[id]; }
+    delete state.plan[today()]; delete state.left[today()]; state.last = id ? { id, day: today() } : state.last;
+    note('ate the leftovers'); save(); render(); return toast('Done', undo);
+  }
+  if ('eaters' in d) return openSheet(`${closer}<h2 id="sheetTitle">How much do you eat in a night?</h2>
+    <p class="blurb">In servings, counting a toddler as half. Simmer uses it to say how much will be left and how many leftover nights to plan.</p>
+    <div class="seg" role="group" aria-label="Servings a night">${[2, 2.5, 3, 3.5, 4, 5].map(n => `<button data-eat="${n}" aria-pressed="${eats() === n}">${n}</button>`).join('')}</div>`);
+  if (d.eat) { state.people = +d.eat; save(); closeSheet(); render(); return toast(`Counting ${d.eat} servings a night`); }
   if (d.pick) return pickSheet(d.pick);
   if (d.plan) {
     const was = state.plan[d.plan];
@@ -1706,7 +1893,7 @@ document.addEventListener('click', e => {
     const day = days().find(x => x.key === d.plan), on = day ? (day.i === 0 ? 'tonight' : day.i === 1 ? 'tomorrow' : dayName(day)) : 'a night';
     note(state.plan[d.plan] ? `planned ${SPECIAL[d.id] ? SPECIAL[d.id].toLowerCase() : recipe(d.id).name} for ${on}` : `cleared dinner for ${on}`, 'plan:' + d.plan);
     if (d.id === '@leftovers' && state.plan[d.plan] === '@leftovers') { save(); return leftSheet(d.plan); }
-    delete state.left[d.plan];
+    delete state.left[d.plan]; if (was !== state.plan[d.plan]) delete state.sides[d.plan];
     if (state.plan[d.plan]) justPlanned(d.plan);
     save();
     if (b.classList.contains('chip')) {
@@ -1724,20 +1911,23 @@ document.addEventListener('click', e => {
     save(); closeSheet(); render();
     return toast(d.id ? `Leftovers from the ${soft(recipe(d.id).name)}` : 'Leftovers planned');
   }
-  if (d.tonight) { justPlanned(today()); state.plan[today()] = d.tonight; note(`planned ${recipe(d.tonight).name} for tonight`, 'plan:' + today()); save(); render(); return toast('Planned for tonight'); }
+  if (d.tonight) { justPlanned(today()); state.plan[today()] = d.tonight; delete state.sides[today()]; note(`planned ${recipe(d.tonight).name} for tonight`, 'plan:' + today()); save(); render(); return toast('Planned for tonight'); }
   if (d.start) {
     const r = recipe(d.start), bag = packOf(r); // with a freezer pack, only what stayed out of the bag came from the kitchen
+    const undo = snap();
     for (const [iid] of r.ings) if (!bag || bag.includes(iid)) state.have[iid] = true;
     delete state.packs[d.start];
-    state.plan[today()] = d.start; state.cooking = { id: d.start, start: Date.now() };
+    state.plan[today()] = d.start; state.cooking = { id: d.start, start: Date.now(), ...(d.high ? { high: true } : {}) };
     note(`put the ${soft(r.name)} in the ${vessel(r)}`);
-    save(); render(); return toast('Timer started');
+    save(); render(); return toast(r.oven ? 'Timer started. Simmer rings when it needs you.' : 'Timer started', undo);
   }
   if (d.served) return servedSheet(d.served);
   if (d.clear) {
     document.querySelectorAll('[data-used]:checked').forEach(box => { delete state.have[box.dataset.used]; });
     note(`served the ${soft(recipe(d.clear).name)}`);
     const potDay = state.cooking && Number.isFinite(state.cooking.start) ? dayKey(new Date(state.cooking.start)) : today();
+    if (leftN > 0) state.fridge[d.clear] = { day: today(), n: leftN }; else delete state.fridge[d.clear];
+    delete state.hot[d.clear]; delete state.sides[potDay]; state.sidecook = null;
     state.last = { id: d.clear, day: potDay };
     state.log = [...state.log, { id: d.clear, day: potDay }].slice(-300);
     state.cooking = null; if (state.plan[potDay] === d.clear) delete state.plan[potDay];
@@ -1746,7 +1936,8 @@ document.addEventListener('click', e => {
   if (d.have) {
     if (state.have[d.have]) delete state.have[d.have]; else state.have[d.have] = true;
     note('updated # in the kitchen', 'have');
-    save(); b.setAttribute('aria-pressed', !!state.have[d.have]);
+    save(); b.setAttribute('aria-pressed', !!state.have[d.have]); if (state.have[d.have]) pop([b]);
+    const h = b.closest('section')?.querySelector('h2 small'); if (h) h.textContent = `${b.closest('ul').querySelectorAll('[aria-pressed="true"]').length} of ${b.closest('ul').querySelectorAll('button').length}`;
     const n = shopping().items.length; $('#listCount').hidden = !n; $('#listCount').textContent = n;
     return;
   }
@@ -1909,7 +2100,7 @@ document.addEventListener('submit', e => {
 // A ripple where a finger lands on a button, chip, pill or card.
 document.addEventListener('pointerdown', e => {
   if (calm()) return;
-  const t = e.target.closest('.btn, .chip, .pill, .card, .st, .wkd, .owncard, .also-picks button, .seg button, .tabs button');
+  const t = e.target.closest('.btn, .chip, .seg button');
   if (!t) return;
   const r = t.getBoundingClientRect(), dot = document.createElement('span');
   dot.className = 'ripple'; dot.style.setProperty('--x', `${e.clientX - r.left}px`); dot.style.setProperty('--y', `${e.clientY - r.top}px`);
@@ -1927,7 +2118,7 @@ document.addEventListener('visibilitychange', async () => {
   if ($('#sheet').hidden) render(); else if ($('#sheet .steps')) stayAwake(true);
 });
 window.addEventListener('online', () => pull()); // back in signal: send what was changed and fetch what the other phone did
-setInterval(() => { if (tab === 'home' && $('#sheet').hidden && !document.hidden) render(); }, 60000);
+setInterval(() => { if (tab === 'home' && $('#sheet').hidden && !document.hidden && !document.querySelector('.filming')) render(); }, 60000);
 
 keep();
 render(); enter();

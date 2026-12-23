@@ -3,7 +3,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-10-01",
   "ai": { "binding": "AI" },
-  "triggers": { "crons": ["*/15 * * * *"] },
+  "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true },
   "kv_namespaces": [{ "binding": "SIMMER_KV", "id": "1f2bc0eda52c4ef09ce5cc9a5586f83a" }],
   "vars": {

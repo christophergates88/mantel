@@ -44,7 +44,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(HOME)) return;
   if (/\/sw\.js$/.test(url.pathname)) return;
   if (e.request.mode === 'navigate') return e.respondWith(fresh(url.origin + url.pathname + url.search, HOME));
-  if (url.searchParams.has('v')) return e.respondWith(versioned(url.href));
+  if (url.searchParams.has('v')) return e.respondWith(versioned(url.href)); // app files and pictures: kept once seen, so they open with no signal
   e.respondWith(fresh(url.origin + url.pathname));
 });
 // The page tells the helper which version it is running, so the helper can save a full copy the first time.
@@ -54,7 +54,7 @@ self.addEventListener('message', e => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     for (const f of ['app.js', 'app.css', 'data.js', 'config.js', 'art.js']) await versioned(HOME + f + v).catch(() => {});
-    for (const [href, key] of [[HOME, HOME], [HOME + 'boot.js'], [HOME + 'version.txt'], [HOME + 'manifest.webmanifest'], [HOME + 'icon-180.png']]) {
+    for (const [href, key] of [[HOME, HOME], [HOME + 'boot.js'], [HOME + 'version.txt'], [HOME + 'manifest.webmanifest'], [HOME + 'icon-180.png'], [HOME + 'fonts/jost.woff2?v=1'], [HOME + 'fonts/atkinson.woff2?v=1']]) {
       if (!(await cache.match(key || href))) await fresh(href, key || href).catch(() => {});
     }
   })());

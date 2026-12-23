@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://*.workers.dev; connect-src 'self' https://*.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#232D31">
+<meta name="theme-color" content="#17302A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Simmer">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,19 +13,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
+<link rel="preload" href="fonts/jost.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body data-tab="home">
 <header class="top">
-  <div class="nook" aria-hidden="true">
-    <svg viewBox="0 0 390 74" preserveAspectRatio="xMidYMax slice">
-      <g fill="#44624A" class="sway"><path d="M41 44C30 34 27 22 33 12C39 22 42 32 41 44Z"/><path d="M44 44C44 30 50 18 60 12C59 26 54 37 44 44Z"/><path d="M40 46C28 44 20 37 17 28C28 30 36 36 40 46Z"/><path d="M46 46C56 42 63 36 67 27C68 38 60 45 46 46Z" opacity=".85"/></g>
-      <path d="M31 44H55L52 62H34Z" fill="#E9E2D3"/>
-      <rect x="338" y="26" width="34" height="36" rx="2" fill="none" stroke="#B4873A" stroke-width="2"/><path d="M345 52L353 40L359 47L363 43L368 52Z" fill="#B4873A" opacity=".8"/>
-      <rect x="0" y="62" width="390" height="8" fill="#6E4A2E"/><rect x="0" y="62" width="390" height="2" fill="#8A6140"/>
-      <path d="M22 70V74M368 70V74" stroke="#111" stroke-width="4"/>
-    </svg>
-  </div>
   <h1 class="mark">Simmer</h1>
   <p class="sub" id="sub"></p>
 </header>
@@ -33,11 +26,11 @@
 <main id="view" tabindex="-1"></main>
 
 <nav class="tabs" aria-label="Sections">
-  <button data-tab="home" aria-current="page">Tonight</button>
-  <button data-tab="recipes">Recipes</button>
-  <button data-tab="oven">Oven</button>
-  <button data-tab="kitchen">Kitchen</button>
-  <button data-tab="list">List <span class="count" id="listCount" hidden></span></button>
+  <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a8 8 0 0 1 16 0zM2.500 17.500h19M12 6V4.500"/></svg>Tonight</button>
+  <button data-tab="recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 10.500h15v5.500a3.500 3.500 0 0 1-3.500 3.500H8a3.500 3.500 0 0 1-3.500-3.500zM2.500 12h2M19.500 12h2M5.500 8a6.500 3.200 0 0 1 13 0M12 4.800V3.500"/></svg>Pot</button>
+  <button data-tab="oven"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5h13A2.500 2.500 0 0 1 21 7.500V16a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 16V7.500A2.500 2.500 0 0 1 5.500 5zM6.500 8.500h8V15h-8zM18 9h.01M18 12h.01M18 15h.01M6 18.500V20M18 18.500V20"/></svg>Oven</button>
+  <button data-tab="kitchen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M3 20h18M5.500 11V6.500h4V11M12.500 11V4.500h5V11M6 20v-4.500h5V20M14.500 20v-6H18v6"/></svg>Kitchen</button>
+  <button data-tab="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 6.500H20M9.500 12H20M9.500 17.500H20M3.800 6.500 5 7.700l2-2.400M3.800 12 5 13.200l2-2.400M3.800 17.500 5 18.700l2-2.400"/></svg>List<span class="count" id="listCount" hidden></span></button>
 </nav>
 
 <div class="scrim" id="scrim" hidden></div>

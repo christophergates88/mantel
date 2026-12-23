@@ -32,7 +32,7 @@ After changing anything in `/kitchen`, write a new value into `kitchen/version.t
 
 ## Alerts and dish photos
 
-- `GET /push/key`, `POST /push/sub|unsub|test/<code>`, `GET /push/now/<code>`: Web Push with no message body. The Worker makes and keeps its own signing key in KV (`vapid`). The phones work out the alerts (morning plan, start the pot, dinner is ready, thaw tonight) and keep them in the shared kitchen document as `nudges`, each with the moment it is due. A cron trigger (`*/15 * * * *`) runs `tick()`, which sends every nudge that has come due in the last two hours, once. The message is stored under `now:<code>`; the phone's `sw.js` fetches it from `/push/now` and shows it. A kitchen document with no `nudges` (a phone that has not opened the newer app) still gets the plain morning message.
+- `GET /push/key`, `POST /push/sub|unsub|test/<code>`, `GET /push/now/<code>`: Web Push with no message body. The Worker makes and keeps its own signing key in KV (`vapid`). The phones work out the alerts (morning plan, time to start, turn or stir, dinner is ready, thaw tonight) and keep them in the shared kitchen document as `nudges`, each with the moment it is due. A cron trigger (`* * * * *`, every minute, because an oven dinner cooks in half an hour) runs `tick()`, which sends every nudge that has come due in the last two hours, once. The message is stored under `now:<code>`; the phone's `sw.js` fetches it from `/push/now` and shows it. A kitchen document with no `nudges` (a phone that has not opened the newer app) still gets the plain morning message.
 - `POST /push/test/<code>` answers with each phone's push service, status and reason, so the app can say why a test failed.
 
 ## The family's own recipes
@@ -41,7 +41,7 @@ After changing anything in `/kitchen`, write a new value into `kitchen/version.t
 
 ## Wonder Oven and links
 
-`/ideas` and `/recipe` take `cooker: "oven"` for the Wonder Oven shelf; oven recipes come back with `cooker`, `mode`, `temp`, `mins`, `steam` and `gear`. `/recipe` also takes `url`: the page is fetched once, its schema.org Recipe data is read (a Pinterest pin is followed to the site it came from), and nothing is stored. Stovetop-only dinners are still turned down with a reason.
+`/ideas` and `/recipe` take `cooker: "oven"` for the Wonder Oven shelf; oven recipes come back with `cooker`, `mode`, `temp`, `mins`, `steam`, `gear` and `cues` (what to do how many minutes in). The oven's manual forbids parchment, paper cups and silicone inside it, so the prompts say so and the app adds a warning if a recipe asks for them. `/recipe` also takes `url`: the page is fetched once, its schema.org Recipe data is read (a Pinterest pin is followed to the site it came from), and nothing is stored. Stovetop-only dinners are still turned down with a reason.
 
 ## Prices
 
