@@ -75,9 +75,12 @@ async function nudge(env, code, msg) {
 }
 // Every minute (an oven dinner cooks in half an hour, so 15 minutes late is too late): send each kitchen the nudges
 // that have come due. The phones work out the nudges (morning plan, start, turn or stir, dinner is ready, thaw tonight) and keep them in the kitchen document with the moment each is due.
-async function tick(env) {
+// Each nudge belongs to exactly one minute, so it is sent in that minute without asking whether it was sent already: the
+// store can take a minute to show a new record, and asking too soon would send it twice. A nudge that missed its minute
+// (a skipped run, a failed send, or a dinner planned late) is looked at again every five minutes, by when the record can be trusted.
+async function tick(env, at = Date.now()) {
   if (!env.SIMMER_KV) return;
-  const now = Date.now();
+  const now = Math.floor(at / 60000) * 60000;
   const legacy = [];
   for (const code of JSON.parse((await env.SIMMER_KV.get('pushidx')) || '[]')) {
     try {
@@ -88,7 +91,11 @@ async function tick(env) {
       for (const n of doc.nudges.slice(0, 60)) {
         if (!n || typeof n.t !== 'string' || !Number.isFinite(n.at) || !/^[a-z]{1,12}$/.test(String(n.k))) continue;
         if (n.at > now || n.at <= now - 2 * 3600e3) continue;          // two-hour window: a late or skipped run still sends, once
-        if (await env.SIMMER_KV.get(`sent:${code}:${n.k}:${n.at}`)) continue;
+        const late = Math.floor((now - n.at) / 60000);                 // whole minutes past its moment
+        if (late > 0) {
+          if (late % 5) continue;
+          if (await env.SIMMER_KV.get(`sent:${code}:${n.k}:${n.at}`)) continue;
+        }
         due.push(n);
       }
       if (!due.length) continue;
@@ -96,7 +103,7 @@ async function tick(env) {
       if (results.some(r => r.status >= 200 && r.status < 300)) await Promise.all(due.map(n => env.SIMMER_KV.put(`sent:${code}:${n.k}:${n.at}`, '1', { expirationTtl: 172800 })));
     } catch (e) { console.log('nudge failed', String(e && e.message || e).slice(0, 200)); }
   }
-  if (legacy.length) await morning(env, legacy);
+  if (legacy.length && now % (15 * 60000) === 0) await morning(env, legacy); // older copies of the app: every 15 minutes is plenty
 }
 // Kitchens whose phones have not opened the newer app yet still get the plain morning message (Eastern time).
 async function morning(env, codes) {
@@ -142,7 +149,7 @@ async function bodyJSON(request, maxBytes) {
 }
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(tick(env)); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(tick(env, event.scheduledTime)); },
   async fetch(request, env) {
     try { return await handle(request, env); }
     catch (e) {
