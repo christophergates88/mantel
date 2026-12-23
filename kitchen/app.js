@@ -457,8 +457,8 @@ function nudges() {
     }
   }
   if (pot && alertOn('ready') && !recipe(pot.id).oven) out.push({ k: 'ready', at: cookEnd(pot), t: `${recipe(pot.id).name} has had its ${hrs(pot.high ? highHours(recipe(pot.id)) : recipe(pot.id).hours)}. Dinner is ready when you are.` });
-  // Oven steps are sent half a minute early, because the server looks at the clock once a minute.
-  for (const o of ovensOn()) for (const ev of eventsOf(o)) if (alertOn(ev.end ? 'ready' : 'turn')) out.push({ k: ev.end ? 'ready' : 'turn', at: ev.at - MIN / 2, t: `${ev.end ? '' : `${o.r.name}: `}${ev.t}` });
+  // Oven steps are set a minute early: the server looks once a minute, most of the way through it, so they land close to on time.
+  for (const o of ovensOn()) for (const ev of eventsOf(o)) if (alertOn(ev.end ? 'ready' : 'turn')) out.push({ k: ev.end ? 'ready' : 'turn', at: ev.at - MIN, t: `${ev.end ? '' : `${o.r.name}: `}${ev.t}` });
   // Anything due more than 45 minutes ago has been sent already or missed its moment.
   return out.filter(n => n.at > now - 45 * 60000).sort((a, b) => a.at - b.at).slice(0, 40);
 }
